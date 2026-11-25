@@ -12,6 +12,7 @@ use uefi::CString16;
 use uefi::Identify;
 use uefi::allocator::Allocator;
 use uefi::boot::PAGE_SIZE;
+use uefi::boot::exit_boot_services;
 use uefi::boot::{MemoryType, SearchType};
 use uefi::fs::FileSystem;
 use uefi::mem::memory_map::MemoryMap;
@@ -21,8 +22,10 @@ use uefi::proto::console::gop::GraphicsOutput;
 use uefi::proto::console::gop::PixelFormat;
 use uefi::proto::device_path::DevicePath;
 use xmas_elf::ElfFile;
+use xmas_elf::header::Type;
+use xmas_elf::program;
 
-static KERNEL_BASE: usize = 0x100000;
+static KERNEL_BASE: u64 = 0x100000;
 
 #[entry]
 fn main() -> Status {
@@ -131,28 +134,58 @@ fn main() -> Status {
         }
     };
 
+    let mut first_addr: Option<u64> = None;
+    let mut ending_addr = 0;
+
+    for ph in elf.program_iter() {
+        if let Ok(program::Type::Load) = ph.get_type() {
+            info!("{:?}", ph);
+            first_addr.get_or_insert(ph.virtual_addr());
+            ending_addr = ph.virtual_addr() + ph.mem_size();
+        }
+    }
+
     // TODO: 2. allocate pages with the range decided above
+    let page_count =
+        ((ending_addr - first_addr.unwrap()) + (PAGE_SIZE - 1) as u64) / PAGE_SIZE as u64;
+    boot::allocate_pages(
+        boot::AllocateType::Address(first_addr.unwrap()),
+        MemoryType::LOADER_DATA,
+        page_count as usize,
+    )
+    .expect("Failed to allocate pages");
 
-    // TODO: 3. copy 'file_size' bytes from 'offset' into 'virtual_addr' and add 0 padding to the
-    //          rest of a segment
+    // TODO: 3. copy 'file_size' bytes from 'offset' into 'virtual_addr' and add 0 padding to the rest of a segment
+    for ph in elf.program_iter() {
+        if let Ok(program::Type::Load) = ph.get_type() {
+            unsafe {
+                core::ptr::copy_nonoverlapping(
+                    kernel_data.as_ptr().add(ph.offset() as usize),
+                    ph.virtual_addr() as *mut u8,
+                    ph.file_size() as usize,
+                );
 
-    // TODO: 4. call (jump to) entrypoint
+                core::ptr::write_bytes(
+                    (ph.virtual_addr() + ph.file_size()) as *mut u8,
+                    0,
+                    (ph.mem_size() - ph.file_size()) as usize,
+                );
+            }
+        }
+    }
 
-    // let page_count = (kernel_data.len() + PAGE_SIZE - 1) / PAGE_SIZE;
-    // boot::allocate_pages(
-    //     boot::AllocateType::Address(KERNEL_BASE as u64),
-    //     MemoryType::LOADER_DATA,
-    //     page_count,
-    // )
-    // .expect("Failed to allocate pages");
+    // TODO: 4. exit from boot service
     // unsafe {
-    //     // copy kernel data into memory
-    //     core::ptr::copy_nonoverlapping(
-    //         kernel_data.as_ptr(),
-    //         KERNEL_BASE as *mut u8,
-    //         kernel_data.len(),
-    //     );
+    //     exit_boot_services(None);
     // }
+
+    // TODO: 5. call (jump to) entrypoint
+    let entry_addr = elf.header.pt2.entry_point();
+    unsafe {
+        let entry_point: extern "sysv64" fn() -> ! =
+            core::mem::transmute(entry_addr as *const extern "sysv64" fn());
+        entry_point();
+    }
 
     info!("Get into loop...");
 
