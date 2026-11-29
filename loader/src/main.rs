@@ -32,26 +32,21 @@ fn main() -> Status {
     // init logging
     uefi::helpers::init().unwrap();
 
+    // FileSystem
     // open a file system of the disk in which this 'loader' is
     let esp_sys =
         boot::get_image_file_system(boot::image_handle()).expect("Failed to get file system");
     let mut fs = FileSystem::new(esp_sys);
     let path = CString16::try_from("\\mmap.txt").expect("Failed try_from for CString16");
-    match fs.try_exists(path.as_ref()) {
-        Ok(true) => match fs.remove_file(path.as_ref()) {
-            Ok(()) => info!("Succeed to remove file"),
-            Err(_) => panic!("Failed to remove file"),
-        },
-        _ => (),
-    };
 
     let mut mmap_contents = String::new();
 
+    // MemoryMap
     let memmap = boot::memory_map(MemoryType::LOADER_DATA).expect("Failed to get memorymap");
     for m in memmap.entries() {
         let mut s = String::new();
         info!("{:?}", m);
-        writeln!(&mut s, "{:?}", m).expect("write!() failed");
+        writeln!(&mut s, "{:?}", m).expect("writeln!() failed");
         mmap_contents.push_str(s.as_ref());
     }
 
@@ -59,13 +54,13 @@ fn main() -> Status {
         Ok(_) => info!("Wrote into file"),
         Err(e) => panic!("{e}"),
     }
+
+    // GOP
     let gop_handle = boot::locate_handle_buffer(SearchType::ByProtocol(&gop::GraphicsOutput::GUID))
         .expect("Failed to obtain gop handle");
     let mut selected_h: Option<Handle> = None;
+    // h is a handle
     for h in gop_handle.iter() {
-        // h is a handle
-        // info!("Handle: {h:?}");
-
         // parametars to open protocol
         let params = boot::OpenProtocolParams {
             handle: *h,
@@ -82,6 +77,31 @@ fn main() -> Status {
     let selected_h = selected_h.expect("No GOP found");
     let mut go = boot::open_protocol_exclusive::<GraphicsOutput>(selected_h)
         .expect("Failed to open protocol");
+
+    let path = CString16::try_from("\\gop_info.txt").expect("Failed try_from for CString16");
+
+    let mut gop_contents = String::new();
+    writeln!(
+        gop_contents,
+        "framebuffer pointer: {:?}
+framebuffer size: {:?}
+resolution: {:?}
+pixel format: {:?}
+pixel bitmask: {:?}
+stride: {:?}",
+        go.frame_buffer().as_mut_ptr(),
+        go.frame_buffer().size(),
+        go.current_mode_info().resolution(),
+        go.current_mode_info().pixel_format(),
+        go.current_mode_info().pixel_bitmask(),
+        go.current_mode_info().stride()
+    )
+    .expect("writeln!() failed");
+
+    match fs.write(path.as_ref(), gop_contents) {
+        Ok(_) => info!("Wrote into file"),
+        Err(e) => panic!("{e}"),
+    }
 
     info!("framebuffer pointer: {:?}", go.frame_buffer().as_mut_ptr());
     info!("framebuffer size: {:?}", go.frame_buffer().size());
@@ -174,22 +194,23 @@ fn main() -> Status {
         }
     }
 
-    // TODO: 4. exit from boot service
-    // unsafe {
-    //     exit_boot_services(None);
-    // }
-
-    // TODO: 5. call (jump to) entrypoint
+    // extract entry point
     let entry_addr = elf.header.pt2.entry_point();
+
     unsafe {
+        // TODO: 4. exit from boot service
+        let fb_addr = fb.as_mut_ptr();
+        let mmap = exit_boot_services(None);
+
+        // TODO: 5. call (jump to) entrypoint
         let entry_point: extern "sysv64" fn() -> ! =
             core::mem::transmute(entry_addr as *const extern "sysv64" fn());
         entry_point();
     }
 
-    info!("Get into loop...");
-
-    loop {}
+    // info!("Get into loop...");
+    //
+    // loop {}
 }
 
 #[derive(Copy, Clone)]
@@ -202,6 +223,10 @@ struct Bgr {
 impl Bgr {
     fn to_bytes(self) -> [u8; 4] {
         [self.blue, self.green, self.red, 0x00]
+    }
+
+    fn to_rgb_bytes(self) -> [u8; 4] {
+        [self.red, self.green, self.blue, 0x00]
     }
 }
 
@@ -236,7 +261,9 @@ unsafe fn write_rgb(
     format: PixelFormat,
 ) -> Result<(), String> {
     match format {
-        PixelFormat::Rgb => return Err("RGB".to_string()),
+        PixelFormat::Rgb => unsafe {
+            fb.write_value(offset, bgr.to_rgb_bytes());
+        },
         PixelFormat::Bgr => unsafe {
             fb.write_value(offset, bgr.to_bytes());
         },

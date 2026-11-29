@@ -1,0 +1,50 @@
+MemoryDescriptor { ty: CONVENTIONAL, padding: 0, phys_start: 0, virt_start: 0, page_count: 88, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: RESERVED, padding: 0, phys_start: 360448, virt_start: 0, page_count: 1, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: CONVENTIONAL, padding: 0, phys_start: 364544, virt_start: 0, page_count: 69, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: RESERVED, padding: 0, phys_start: 647168, virt_start: 0, page_count: 2, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: CONVENTIONAL, padding: 0, phys_start: 1048576, virt_start: 0, page_count: 813836, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: LOADER_DATA, padding: 0, phys_start: 3334520832, virt_start: 0, page_count: 256, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: CONVENTIONAL, padding: 0, phys_start: 3335569408, virt_start: 0, page_count: 13368, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: LOADER_CODE, padding: 0, phys_start: 3390324736, virt_start: 0, page_count: 45, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: ACPI_NON_VOLATILE, padding: 0, phys_start: 3390509056, virt_start: 0, page_count: 7, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: BOOT_SERVICES_DATA, padding: 0, phys_start: 3390537728, virt_start: 0, page_count: 338, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: BOOT_SERVICES_CODE, padding: 0, phys_start: 3391922176, virt_start: 0, page_count: 1622, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: BOOT_SERVICES_DATA, padding: 0, phys_start: 3398565888, virt_start: 0, page_count: 29, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: BOOT_SERVICES_CODE, padding: 0, phys_start: 3398684672, virt_start: 0, page_count: 26, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: BOOT_SERVICES_DATA, padding: 0, phys_start: 3398791168, virt_start: 0, page_count: 9, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: RUNTIME_SERVICES_DATA, padding: 0, phys_start: 3398828032, virt_start: 0, page_count: 654, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK | RUNTIME) }
+MemoryDescriptor { ty: BOOT_SERVICES_DATA, padding: 0, phys_start: 3401506816, virt_start: 0, page_count: 14, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: CONVENTIONAL, padding: 0, phys_start: 3401564160, virt_start: 0, page_count: 13, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: LOADER_DATA, padding: 0, phys_start: 3401617408, virt_start: 0, page_count: 2, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: CONVENTIONAL, padding: 0, phys_start: 3401625600, virt_start: 0, page_count: 53534, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: BOOT_SERVICES_DATA, padding: 0, phys_start: 3620900864, virt_start: 0, page_count: 302, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: CONVENTIONAL, padding: 0, phys_start: 3622137856, virt_start: 0, page_count: 76, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: BOOT_SERVICES_DATA, padding: 0, phys_start: 3622449152, virt_start: 0, page_count: 676, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: CONVENTIONAL, padding: 0, phys_start: 3625218048, virt_start: 0, page_count: 24, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: BOOT_SERVICES_DATA, padding: 0, phys_start: 3625316352, virt_start: 0, page_count: 64, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: CONVENTIONAL, padding: 0, phys_start: 3625578496, virt_start: 0, page_count: 1, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: BOOT_SERVICES_DATA, padding: 0, phys_start: 3625582592, virt_start: 0, page_count: 16, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: CONVENTIONAL, padding: 0, phys_start: 3625648128, virt_start: 0, page_count: 15, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: BOOT_SERVICES_DATA, padding: 0, phys_start: 3625709568, virt_start: 0, page_count: 6732, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: CONVENTIONAL, padding: 0, phys_start: 3653283840, virt_start: 0, page_count: 3467, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: BOOT_SERVICES_CODE, padding: 0, phys_start: 3667484672, virt_start: 0, page_count: 629, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: RESERVED, padding: 0, phys_start: 3670061056, virt_start: 0, page_count: 606, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: RESERVED, padding: 0, phys_start: 3672543232, virt_start: 0, page_count: 674, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: ACPI_RECLAIM, padding: 0, phys_start: 3675303936, virt_start: 0, page_count: 21, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: ACPI_NON_VOLATILE, padding: 0, phys_start: 3675389952, virt_start: 0, page_count: 1395, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: ACPI_NON_VOLATILE, padding: 0, phys_start: 3681103872, virt_start: 0, page_count: 280, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: RUNTIME_SERVICES_DATA, padding: 0, phys_start: 3682250752, virt_start: 0, page_count: 1439, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK | RUNTIME) }
+MemoryDescriptor { ty: RUNTIME_SERVICES_DATA, padding: 0, phys_start: 3688144896, virt_start: 0, page_count: 365, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK | RUNTIME) }
+MemoryDescriptor { ty: RUNTIME_SERVICES_DATA, padding: 0, phys_start: 3689639936, virt_start: 0, page_count: 2, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK | RUNTIME) }
+MemoryDescriptor { ty: RUNTIME_SERVICES_DATA, padding: 0, phys_start: 3689648128, virt_start: 0, page_count: 159, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK | RUNTIME) }
+MemoryDescriptor { ty: RUNTIME_SERVICES_CODE, padding: 0, phys_start: 3690299392, virt_start: 0, page_count: 71, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK | RUNTIME) }
+MemoryDescriptor { ty: RUNTIME_SERVICES_CODE, padding: 0, phys_start: 3690590208, virt_start: 0, page_count: 96, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK | RUNTIME) }
+MemoryDescriptor { ty: BOOT_SERVICES_DATA, padding: 0, phys_start: 3690983424, virt_start: 0, page_count: 1, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: CONVENTIONAL, padding: 0, phys_start: 4294967296, virt_start: 0, page_count: 1179136, att: MemoryAttribute(UNCACHEABLE | WRITE_COMBINE | WRITE_THROUGH | WRITE_BACK) }
+MemoryDescriptor { ty: RESERVED, padding: 0, phys_start: 3707764736, virt_start: 0, page_count: 8704, att: MemoryAttribute(0x0) }
+MemoryDescriptor { ty: MMIO, padding: 0, phys_start: 4160749568, virt_start: 0, page_count: 16384, att: MemoryAttribute(UNCACHEABLE | RUNTIME) }
+MemoryDescriptor { ty: MMIO, padding: 0, phys_start: 4273995776, virt_start: 0, page_count: 1, att: MemoryAttribute(UNCACHEABLE | RUNTIME) }
+MemoryDescriptor { ty: MMIO, padding: 0, phys_start: 4275044352, virt_start: 0, page_count: 4, att: MemoryAttribute(UNCACHEABLE | RUNTIME) }
+MemoryDescriptor { ty: MMIO, padding: 0, phys_start: 4275159040, virt_start: 0, page_count: 4, att: MemoryAttribute(UNCACHEABLE | RUNTIME) }
+MemoryDescriptor { ty: MMIO, padding: 0, phys_start: 4276092928, virt_start: 0, page_count: 1, att: MemoryAttribute(UNCACHEABLE | RUNTIME) }
+MemoryDescriptor { ty: MMIO, padding: 0, phys_start: 4278190080, virt_start: 0, page_count: 4096, att: MemoryAttribute(UNCACHEABLE | RUNTIME) }

@@ -1,0 +1,6 @@
+framebuffer pointer: 0xe0000000
+framebuffer size: 4227072
+resolution: (1366, 768)
+pixel format: Bgr
+pixel bitmask: None
+stride: 1376
