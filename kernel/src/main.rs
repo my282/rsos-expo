@@ -1,7 +1,10 @@
 #![no_std]
 #![no_main]
 
-use boot_info::{BootInfo, PixelFormat};
+mod port;
+mod serial;
+
+use boot_info::{BootInfo, PixelFormat, UEFI_PAGE_SIZE, memory_type};
 use core::arch::asm;
 use core::panic::PanicInfo;
 
@@ -10,6 +13,11 @@ extern "sysv64" fn _start(boot_info: &'static BootInfo) -> ! {
     // ローダのスタック上にある構造体なので、まず自分の領域にコピーしておく
     let info = *boot_info;
     let fb = info.framebuffer;
+
+    serial::init();
+    serial_println!("rsos-expo kernel started");
+    serial_println!("{:?}", fb);
+    print_memory_map(&info);
 
     // 画面全体を紺色で塗る（stride で1行の長さを計算する。width ではない）
     let (r, g, b) = (0x1e, 0x2a, 0x4a);
@@ -29,6 +37,28 @@ extern "sysv64" fn _start(boot_info: &'static BootInfo) -> ! {
     loop {
         hlt()
     }
+}
+
+fn print_memory_map(info: &BootInfo) {
+    let mm = info.memory_map;
+    serial_println!("memory map: {} bytes, descriptor size {}", mm.map_size, mm.descriptor_size);
+    let mut free_pages = 0;
+    for d in unsafe { mm.iter() } {
+        if d.ty == memory_type::CONVENTIONAL
+            || d.ty == memory_type::BOOT_SERVICES_CODE
+            || d.ty == memory_type::BOOT_SERVICES_DATA
+        {
+            free_pages += d.page_count;
+        }
+        serial_println!(
+            "  type {:2}  {:#012x}-{:#012x}  {} pages",
+            d.ty,
+            d.physical_start,
+            d.physical_start + d.page_count * UEFI_PAGE_SIZE,
+            d.page_count
+        );
+    }
+    serial_println!("usable after boot: {} MiB", free_pages * UEFI_PAGE_SIZE / 1024 / 1024);
 }
 
 fn hlt() {

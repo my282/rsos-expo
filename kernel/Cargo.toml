@@ -6,3 +6,4 @@ license = "MIT OR Apache-2.0"
 
 [dependencies]
 boot-info = { path = "../boot-info" }
+spin = { version = "0.9", default-features = false, features = ["spin_mutex", "once"] }
