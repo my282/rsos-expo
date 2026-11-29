@@ -9,3 +9,6 @@ NvVars
 
 # エディタ設定
 .lazy.lua
+
+# 実機から回収したログ
+/hw-logs/
