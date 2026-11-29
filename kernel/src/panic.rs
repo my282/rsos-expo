@@ -23,16 +23,28 @@ fn panic(info: &PanicInfo) -> ! {
         halt_forever();
     }
 
-    // シリアルのロックを持ったまま panic した場合に備え、強制的に解除する
-    unsafe { crate::serial::SERIAL.force_unlock() };
-    serial_println!("\n!!! KERNEL PANIC !!!\n{}", info);
+    fatal_inner(format_args!("{}", info));
+}
 
-    show_on_screen(format_args!("{}", info));
+/// 致命的なエラー（CPU 例外など）を panic 画面に出して停止する
+pub fn fatal(msg: fmt::Arguments) -> ! {
+    unsafe { asm!("cli", options(nomem, nostack)) };
+    if PANICKING.swap(true, Ordering::SeqCst) {
+        halt_forever();
+    }
+    fatal_inner(msg);
+}
+
+fn fatal_inner(msg: fmt::Arguments) -> ! {
+    // シリアルのロックを持ったまま止まった場合に備え、強制的に解除する
+    unsafe { crate::serial::SERIAL.force_unlock() };
+    serial_println!("\n!!! KERNEL PANIC !!!\n{}", msg);
+    show_on_screen(msg);
     halt_forever();
 }
 
 /// 赤い画面に「KERNEL PANIC」とメッセージを描く。CPU 例外の表示（3-01）からも使う。
-pub fn show_on_screen(msg: fmt::Arguments) {
+fn show_on_screen(msg: fmt::Arguments) {
     framebuffer::direct_fill_screen(BG);
     let mut w = DirectWriter { x: 40, y: 40, left: 40, font: Font::TITLE };
     let _ = w.write_str("KERNEL PANIC\n\n");

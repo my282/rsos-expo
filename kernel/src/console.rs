@@ -105,18 +105,23 @@ pub fn init(console: Console) {
 
 /// 文字色を変える（起動ログの [ OK ] などに使う）
 pub fn set_color(c: Color) {
-    if let Some(con) = CONSOLE.lock().as_mut() {
-        con.fg = c;
-    }
+    crate::interrupts::without_interrupts(|| {
+        if let Some(con) = CONSOLE.lock().as_mut() {
+            con.fg = c;
+        }
+    });
 }
 
 #[doc(hidden)]
 pub fn _print(args: fmt::Arguments) {
     use fmt::Write;
     crate::serial::_print(args);
-    if let Some(con) = CONSOLE.lock().as_mut() {
-        let _ = con.write_fmt(args);
-    }
+    // 割り込みハンドラとのデッドロックを防ぐため、割り込みを止めてからロックする（順序: CONSOLE → SCREEN）
+    crate::interrupts::without_interrupts(|| {
+        if let Some(con) = CONSOLE.lock().as_mut() {
+            let _ = con.write_fmt(args);
+        }
+    });
 }
 
 #[macro_export]

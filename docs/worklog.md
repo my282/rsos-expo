@@ -57,3 +57,14 @@
 - `boot_screen::step(名前, 処理)`: 「[    ] 名前」を出してから処理し、終わったら「[ OK ]」に書き換える。**実機で止まったら、最後の「[    ]」の行が止まった場所。**
 - COM1 がない場合は「[ -- ] Serial port (COM1): not found」と出す。
 - `Canvas::fill_circle` / `draw_ring`（アンチエイリアス付き）、`Font::draw_str_scaled`（拡大文字。ドット感が出る）を追加。数学関数に `libm`。
+
+## 3-01 GDT / IDT と例外（2026-11-29）
+- `_start` を naked 関数にし、カーネル自身のスタック（static 256KiB）に切り替えてから `kernel_main` を呼ぶ（段階1レビュー #5 を解消）。
+- `kernel/src/interrupts.rs`:
+  - GDT（null / コード / データ / TSS）と TSS。ダブルフォルトは IST1（16KiB の別スタック）で受ける。
+  - IDT: ベクタ 0〜47・48（APIC タイマ用）・255（スプリアス）の入口を naked 関数で作り、共通入口でレジスタを保存して `dispatch` を呼ぶ（stable では x86-interrupt ABI が使えないため）。
+  - CPU 例外は panic 画面に例外名・エラーコード・RIP・CR2・レジスタを表示して停止。`int3` は表示して続行（起動時に1回呼んで復帰経路を確認している）。
+  - `set_handler(vector, fn)` でハードウェア割り込みのハンドラを登録できる。`without_interrupts`。
+- `print!` / `serial_print!` はロック中に割り込みを止めるようにした（割り込みハンドラからの出力でデッドロックしないため）。
+- `RSOS_FAULT_TEST=1` で Page Fault を起こすテスト。QEMU で例外画面を確認。
+- 残した課題: スタックにガードページがないので、スタックあふれはダブルフォルトにならず静かにメモリを壊す（ページテーブルを作らない方針なので許容）。

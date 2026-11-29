@@ -90,8 +90,10 @@ pub fn is_present() -> bool {
 #[doc(hidden)]
 pub fn _print(args: fmt::Arguments) {
     use fmt::Write;
-    // 割り込みハンドラからも出力するようになったら、ここで割り込みを止めてからロックする
-    let _ = SERIAL.lock().write_fmt(args);
+    // 割り込みハンドラがロック中に割り込んで同じロックを取るとデッドロックするので、割り込みを止める
+    crate::interrupts::without_interrupts(|| {
+        let _ = SERIAL.lock().write_fmt(args);
+    });
 }
 
 #[macro_export]
