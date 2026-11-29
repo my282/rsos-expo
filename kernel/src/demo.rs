@@ -3,6 +3,7 @@
 
 use crate::boot_screen;
 use crate::font::Font;
+use crate::keyboard::{Key, Keyboard};
 use crate::framebuffer::{self, Canvas, Color};
 use crate::timer;
 use alloc::string::String;
@@ -283,13 +284,41 @@ fn cpu_brand() -> String {
     if t.is_empty() { String::from("unknown CPU") } else { String::from(t) }
 }
 
-fn draw_bar(s: &mut Canvas, w: usize, h: usize, scene: &str, fps: u64, cpu: &str) {
+const HELP: [&str; 5] = [
+    "Keyboard",
+    "Left / Right   previous / next scene",
+    "1 - 3          select scene",
+    "Space          pause / resume auto switching",
+    "H              show / hide this help",
+];
+
+fn draw_help(s: &mut Canvas, w: usize) {
+    let f = Font::NORMAL;
+    let bw = 40 * f.width() + 40;
+    let bh = HELP.len() * (f.height() + 6) + 28;
+    let x = (w - bw.min(w)) as isize / 2;
+    let y = 40;
+    s.fill_rect(x, y, bw, bh, Color::new(0x0c, 0x10, 0x22));
+    s.fill_rect(x, y, bw, 2, boot_screen::ACCENT);
+    for (i, line) in HELP.iter().enumerate() {
+        let c = if i == 0 { boot_screen::ACCENT } else { Color::WHITE };
+        f.draw_str(s, x + 20, y + 16 + (i * (f.height() + 6)) as isize, line, c);
+    }
+}
+
+fn draw_bar(s: &mut Canvas, w: usize, h: usize, scene: &str, fps: u64, cpu: &str, paused: bool, kb: bool) {
     let y = (h - BAR_H) as isize;
     s.fill_rect(0, y, w, BAR_H, Color::new(0x0c, 0x10, 0x22));
     s.fill_rect(0, y, w, 2, boot_screen::ACCENT);
     let ty = y + 12;
     let mut x = Font::NORMAL.draw_str(s, 16, ty, "rsos", boot_screen::ACCENT) + 12;
     x = Font::NORMAL.draw_str(s, x, ty, scene, Color::WHITE);
+    if paused {
+        x = Font::NORMAL.draw_str(s, x + 12, ty, "(paused)", boot_screen::DIM);
+    }
+    if kb {
+        x = Font::NORMAL.draw_str(s, x + 24, ty, "press H for help", boot_screen::DIM);
+    }
 
     let up = timer::ms() / 1000;
     let mut right = String::new();
@@ -316,22 +345,34 @@ pub fn run() -> ! {
     let mut scenes: [&mut dyn Scene; 3] =
         [&mut Space::new(seed), &mut Plasma::new(), &mut Life::new(seed.rotate_left(17))];
 
-    let start = timer::ms();
+    let mut kb = Keyboard::new();
+    let n = scenes.len();
+    let mut cur = 0usize;
+    let mut scene_start = timer::ms();
+    let mut paused = false;
+    let mut help = false;
+
     let mut frames = 0u64;
     let mut fps = 0u64;
-    let mut fps_start = start;
+    let mut fps_start = timer::ms();
     loop {
         let now = timer::ms();
-        let elapsed = now - start;
-        let idx = ((elapsed / SCENE_MS) % scenes.len() as u64) as usize;
-        let t = elapsed % SCENE_MS;
+        if !paused && now - scene_start >= SCENE_MS {
+            cur = (cur + 1) % n;
+            scene_start = now;
+        }
+        let idx = cur;
+        let t = now - scene_start;
         {
             let mut guard = framebuffer::SCREEN.lock();
             let s = guard.as_mut().unwrap();
             let scene = &mut scenes[idx];
             scene.draw(s, w, h - BAR_H, t);
             let name = scene.name();
-            draw_bar(s, w, h, name, fps, &cpu);
+            if help {
+                draw_help(s, w);
+            }
+            draw_bar(s, w, h, name, fps, &cpu, paused, kb.present());
             s.present();
         }
         frames += 1;
@@ -341,9 +382,33 @@ pub fn run() -> ! {
             fps_start = now;
         }
         // 次のフレームまで待つ（描画に時間がかかったら待たない）
+        // 待っている間（1ms ごと）にキーボードを見る
         let next = now + FRAME_MS;
         while timer::ms() < next {
             unsafe { core::arch::asm!("hlt", options(nomem, nostack)) };
+            while let Some(key) = kb.poll() {
+                let select = |i: usize, cur: &mut usize, st: &mut u64| {
+                    *cur = i % n;
+                    *st = timer::ms();
+                };
+                match key {
+                    Key::Right | Key::Char('n') => select(cur + 1, &mut cur, &mut scene_start),
+                    Key::Left | Key::Char('p') => select(cur + n - 1, &mut cur, &mut scene_start),
+                    Key::Char(c @ '1'..='9') => {
+                        let i = c as usize - '1' as usize;
+                        if i < n {
+                            select(i, &mut cur, &mut scene_start);
+                        }
+                    }
+                    Key::Space => {
+                        paused = !paused;
+                        scene_start = timer::ms();
+                    }
+                    Key::Char('h') => help = !help,
+                    Key::Esc => help = false,
+                    _ => {}
+                }
+            }
         }
     }
 }

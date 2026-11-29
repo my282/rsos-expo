@@ -103,7 +103,10 @@ if [ "$MODE" = "test" ]; then
   SECS="${2:-5}"
   mkdir -p out
   rm -f out/screen.png out/serial.log
-  (sleep "$SECS"; echo "screendump out/screen.png -f png"; sleep 1; echo quit) |
+  # TEST_CMDS="sendkey h;sendkey right" のように、スクリーンショットの前に QEMU モニタのコマンドを1秒おきに送れる
+  (sleep "$SECS"
+   echo "$TEST_CMDS" | tr ';' '\n' | while read -r c; do [ -n "$c" ] && echo "$c" && sleep 1; done
+   echo "screendump out/screen.png -f png"; sleep 1; echo quit) |
     qemu-system-x86_64 $QEMU_ARGS -display none -serial file:out/serial.log -monitor stdio > /dev/null
   echo "保存: out/screen.png, out/serial.log"
   exit 0

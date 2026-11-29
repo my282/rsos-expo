@@ -9,6 +9,7 @@ mod demo;
 mod font;
 mod framebuffer;
 mod interrupts;
+mod keyboard;
 mod memory;
 mod panic;
 mod port;
