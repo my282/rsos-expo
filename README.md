@@ -25,6 +25,11 @@ cp /usr/share/edk2/x64/OVMF_CODE.4m.fd OVMF_CODE_4M.fd   # パスは環境によ
 ./run.sh
 ```
 
+## 使っているもの
+
+- フォント: [Noto Sans Mono](https://fonts.google.com/noto/specimen/Noto+Sans+Mono)（SIL Open Font License 1.1）を [noto-sans-mono-bitmap](https://crates.io/crates/noto-sans-mono-bitmap) クレート経由で使用
+- Rust クレート: `uefi`, `xmas-elf`, `log`（ローダ）、`spin`, `linked_list_allocator`, `noto-sans-mono-bitmap`（カーネル）
+
 ## ライセンス
 
 [MIT](LICENSE-MIT) と [Apache-2.0](LICENSE-APACHE) のデュアルライセンスです。どちらかを選んで利用できます。

@@ -1,13 +1,18 @@
-//! panic ハンドラ: 画面を赤くしてシリアルにメッセージを出し、停止する。
-//! フォントができたら（2-02）画面にもメッセージを出す。
+//! panic ハンドラ: 画面を赤くしてメッセージを表示し（シリアルにも出す）、停止する。
+//! ロックやヒープに頼らず、VRAM へ直接描く。
 
+use crate::font::Font;
 use crate::framebuffer::{self, Color};
 use crate::serial_println;
 use core::arch::asm;
+use core::fmt::{self, Write};
 use core::panic::PanicInfo;
 use core::sync::atomic::{AtomicBool, Ordering};
 
 static PANICKING: AtomicBool = AtomicBool::new(false);
+
+const BG: Color = Color::new(0xb0, 0x10, 0x20);
+const FG: Color = Color::WHITE;
 
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
@@ -22,13 +27,50 @@ fn panic(info: &PanicInfo) -> ! {
     unsafe { crate::serial::SERIAL.force_unlock() };
     serial_println!("\n!!! KERNEL PANIC !!!\n{}", info);
 
-    framebuffer::direct_fill_screen(Color::new(0xb0, 0x10, 0x20));
-
+    show_on_screen(format_args!("{}", info));
     halt_forever();
+}
+
+/// 赤い画面に「KERNEL PANIC」とメッセージを描く。CPU 例外の表示（3-01）からも使う。
+pub fn show_on_screen(msg: fmt::Arguments) {
+    framebuffer::direct_fill_screen(BG);
+    let mut w = DirectWriter { x: 40, y: 40, left: 40, font: Font::TITLE };
+    let _ = w.write_str("KERNEL PANIC\n\n");
+    w.font = Font::NORMAL;
+    let _ = w.write_fmt(msg);
+    let _ = w.write_str("\n\nThe system has stopped. Please restart the computer.");
 }
 
 pub fn halt_forever() -> ! {
     loop {
         unsafe { asm!("cli; hlt", options(nomem, nostack)) };
+    }
+}
+
+/// VRAM に直接文字を書く Writer（画面右端で折り返す）
+struct DirectWriter {
+    x: isize,
+    y: isize,
+    left: isize,
+    font: Font,
+}
+
+impl Write for DirectWriter {
+    fn write_str(&mut self, s: &str) -> fmt::Result {
+        let right = framebuffer::width() as isize - self.left;
+        for c in s.chars() {
+            if c == '\n' || self.x + self.font.width() as isize > right {
+                self.x = self.left;
+                self.y += self.font.height() as isize + 4;
+                if c == '\n' {
+                    continue;
+                }
+            }
+            self.font.draw_char_with(c, self.x, self.y, |x, y, a| {
+                framebuffer::direct_blend_pixel(x, y, FG, BG, a)
+            });
+            self.x += self.font.width() as isize;
+        }
+        Ok(())
     }
 }

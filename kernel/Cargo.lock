@@ -12,6 +12,7 @@ version = "0.1.0"
 dependencies = [
  "boot-info",
  "linked_list_allocator",
+ "noto-sans-mono-bitmap",
  "spin",
 ]
 
@@ -32,6 +33,12 @@ checksum = "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965"
 dependencies = [
  "scopeguard",
 ]
+
+[[package]]
+name = "noto-sans-mono-bitmap"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "09b7b72dee69e4110d1b91fb8d497c1b74a54082da5738dff84136142c4f767b"
 
 [[package]]
 name = "scopeguard"

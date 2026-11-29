@@ -7,6 +7,7 @@ license = "MIT OR Apache-2.0"
 [dependencies]
 boot-info = { path = "../boot-info" }
 linked_list_allocator = "0.10"
+noto-sans-mono-bitmap = { version = "0.4.0", default-features = false, features = ["regular", "bold", "size_16", "size_24", "size_32", "unicode-basic-latin", "unicode-specials"] }
 spin = { version = "0.9", default-features = false, features = ["spin_mutex", "once"] }
 
 # 描画をピクセル単位のループで行うので、デバッグビルドでも最適化する（デバッグ情報は残る）

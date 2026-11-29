@@ -52,6 +52,11 @@ impl PixelLayout {
     fn pixel(self, c: Color) -> u32 {
         ((c.r as u32) << self.r_shift) | ((c.g as u32) << self.g_shift) | ((c.b as u32) << self.b_shift)
     }
+
+    #[inline]
+    fn color(self, px: u32) -> Color {
+        Color::new((px >> self.r_shift) as u8, (px >> self.g_shift) as u8, (px >> self.b_shift) as u8)
+    }
 }
 
 struct Hw {
@@ -103,6 +108,20 @@ pub fn direct_fill_rect(x: usize, y: usize, w: usize, h: usize, color: Color) {
     }
 }
 
+/// VRAM の1点を、指定色と既知の背景色を alpha (0〜255) で混ぜて塗る（panic 表示の文字用）。
+pub fn direct_blend_pixel(x: isize, y: isize, fg: Color, bg: Color, alpha: u8) {
+    let Some(hw) = HW.get() else { return };
+    if x < 0 || y < 0 || x as usize >= hw.info.width as usize || y as usize >= hw.info.height as usize {
+        return;
+    }
+    let px = hw.layout.pixel(bg.lerp(fg, alpha));
+    unsafe {
+        (hw.info.base as *mut u32)
+            .add(y as usize * hw.info.stride as usize + x as usize)
+            .write_volatile(px)
+    }
+}
+
 pub fn direct_fill_screen(color: Color) {
     direct_fill_rect(0, 0, width(), height(), color);
 }
@@ -131,6 +150,16 @@ impl Canvas {
         if x >= 0 && y >= 0 && (x as usize) < self.width && (y as usize) < self.height {
             let px = self.layout.pixel(c);
             self.buf[y as usize * self.width + x as usize] = px;
+        }
+    }
+
+    /// 今ある色と指定色を alpha (0〜255) で混ぜて塗る（文字のアンチエイリアス用）
+    #[inline]
+    pub fn blend_pixel(&mut self, x: isize, y: isize, c: Color, alpha: u8) {
+        if x >= 0 && y >= 0 && (x as usize) < self.width && (y as usize) < self.height {
+            let i = y as usize * self.width + x as usize;
+            let under = self.layout.color(self.buf[i]);
+            self.buf[i] = self.layout.pixel(under.lerp(c, alpha));
         }
     }
 
@@ -174,17 +203,20 @@ impl Canvas {
         }
     }
 
-    /// 矩形領域の内容を上に `dy` ピクセルずらす（コンソールのスクロール用）。空いた所は `fill` で塗る。
-    pub fn scroll_up(&mut self, y: usize, h: usize, dy: usize, fill: Color) {
+    /// 矩形領域 (x, y, w, h) の内容を上に `dy` ピクセルずらす（コンソールのスクロール用）。空いた所は `fill` で塗る。
+    pub fn scroll_up(&mut self, x: usize, y: usize, w: usize, h: usize, dy: usize, fill: Color) {
+        let x_end = (x + w).min(self.width);
         let y_end = (y + h).min(self.height);
-        if dy == 0 || y >= y_end {
+        if dy == 0 || x >= x_end || y >= y_end {
             return;
         }
-        let w = self.width;
         let dy = dy.min(y_end - y);
-        self.buf.copy_within((y + dy) * w..y_end * w, y * w);
-        let px = self.layout.pixel(fill);
-        self.buf[(y_end - dy) * w..y_end * w].fill(px);
+        let sw = self.width;
+        for yy in y..y_end - dy {
+            let src = (yy + dy) * sw + x;
+            self.buf.copy_within(src..src + (x_end - x), yy * sw + x);
+        }
+        self.fill_rect(x as isize, (y_end - dy) as isize, x_end - x, dy, fill);
     }
 
     /// バックバッファの指定範囲の行を画面（VRAM）へ転送する。

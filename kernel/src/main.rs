@@ -3,6 +3,8 @@
 
 extern crate alloc;
 
+mod console;
+mod font;
 mod framebuffer;
 mod memory;
 mod panic;
@@ -31,15 +33,17 @@ extern "sysv64" fn _start(boot_info: &'static BootInfo) -> ! {
     serial_println!("heap: {:#x} ({} MiB)", heap, memory::HEAP_SIZE / 1024 / 1024);
 
     framebuffer::init_canvas();
-    {
-        let mut guard = framebuffer::SCREEN.lock();
-        let s = guard.as_mut().unwrap();
-        let (w, h) = (s.width(), s.height());
-        s.fill_gradient_v(0, 0, w, h, Color::new(0x10, 0x18, 0x30), Color::new(0x30, 0x48, 0x80));
-        s.fill_rect(40, 40, 200, 120, Color::new(0xf0, 0xed, 0x59));
-        s.fill_rect(w as isize - 240, h as isize - 160, 300, 300, Color::new(0x59, 0xed, 0xf0));
-        s.present();
-    }
+    let (w, h) = (framebuffer::width(), framebuffer::height());
+    console::init(console::Console::new(
+        0,
+        0,
+        w,
+        h,
+        font::Font::NORMAL,
+        Color::new(0xe0, 0xe6, 0xf0),
+        Color::new(0x10, 0x18, 0x30),
+    ));
+    println!("rsos-expo: console ready ({}x{})", w, h);
 
     if option_env!("RSOS_PANIC_TEST").is_some() {
         panic!("panic test (RSOS_PANIC_TEST)");

@@ -44,3 +44,10 @@
 - カーネルの dev ビルドを opt-level=2 にした（ピクセル単位のループが遅いため）。
 - QEMU の `QEMU_RES=1366x768` は表示幅が 1360 に丸められて斜めにずれる（OVMF は stride 1366 と報告する）。QEMU 側の問題で、
   1280x800 と 1368x768 では正しく描けることを確認した。**1366 での確認は実機で行う。**
+
+## 2-02 フォントとコンソール（2026-11-29）
+- フォントは `noto-sans-mono-bitmap`（Noto Sans Mono, OFL。16/24/32px, Regular/Bold, ASCII のみ）。濃さ付きなので背景と混ぜて描く（アンチエイリアス）。
+- `kernel/src/font.rs`: `Font`（NORMAL/LARGE/TITLE）、`draw_char_with` / `draw_str`。
+- `kernel/src/console.rs`: 矩形領域のテキストコンソール。折り返し・スクロール（`Canvas::scroll_up` を矩形対応に）、`print!` / `println!`（シリアルにも出す）、`set_color`。
+- panic 画面: VRAM 直書きで「KERNEL PANIC」とメッセージを表示（ロックもヒープも使わない）。QEMU で確認。
+- 残した課題: console は SCREEN のロックを取るので、割り込みハンドラから println! するとデッドロックしうる（3-01/3-02 で割り込み禁止区間を入れる）。
