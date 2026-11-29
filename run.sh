@@ -4,6 +4,7 @@
 #   ./run.sh usb   /dev/sdX1   ビルドして USB の ESP に書き込む（実機テスト用）
 #   ./run.sh fetch /dev/sdX1   実機で生成したログを USB から hw-logs/<日時>/ に取り出す
 #   ./run.sh test  [秒]        画面なしで QEMU を数秒動かし、out/screen.png と out/serial.log を保存して終了
+#   ./run.sh soak  [分]        長時間テスト: QEMU を指定分（既定 30）動かし、1分ごとに out/soak/ へスクリーンショット
 #   QEMU_RES=1366x768 ./run.sh ...   QEMU の画面解像度を指定（展示機と同じ解像度で試す）
 set -e
 
@@ -105,6 +106,20 @@ if [ "$MODE" = "test" ]; then
   (sleep "$SECS"; echo "screendump out/screen.png -f png"; sleep 1; echo quit) |
     qemu-system-x86_64 $QEMU_ARGS -display none -serial file:out/serial.log -monitor stdio > /dev/null
   echo "保存: out/screen.png, out/serial.log"
+  exit 0
+fi
+
+if [ "$MODE" = "soak" ]; then
+  # 長時間テスト。作業中に disk.img を作り直しても影響しないよう、イメージをコピーして使う
+  MINS="${2:-30}"
+  mkdir -p out/soak
+  rm -f out/soak/*
+  cp "$IMG" out/soak/disk.img
+  cp OVMF_VARS_4M.fd out/soak/vars.fd
+  SOAK_ARGS=$(echo "$QEMU_ARGS" | sed -e "s|file=$IMG|file=out/soak/disk.img|" -e "s|file=OVMF_VARS_4M.fd|file=out/soak/vars.fd|")
+  (i=1; while [ "$i" -le "$MINS" ]; do sleep 60; echo "screendump out/soak/$(printf %03d "$i").png -f png"; i=$((i+1)); done; sleep 1; echo quit) |
+    qemu-system-x86_64 $SOAK_ARGS -display none -serial file:out/soak/serial.log -monitor stdio > /dev/null
+  echo "長時間テスト終了: out/soak/"
   exit 0
 fi
 
