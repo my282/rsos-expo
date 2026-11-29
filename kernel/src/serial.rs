@@ -82,6 +82,11 @@ pub fn init() {
     SERIAL.lock().init();
 }
 
+/// COM1 が見つかって出力できているか
+pub fn is_present() -> bool {
+    SERIAL.lock().present
+}
+
 #[doc(hidden)]
 pub fn _print(args: fmt::Arguments) {
     use fmt::Write;

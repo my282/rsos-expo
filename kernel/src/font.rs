@@ -43,6 +43,23 @@ impl Font {
         }
     }
 
+    /// 文字列を scale 倍に拡大して描く（ロゴなどの大きな文字用）。描き終えた右端の x を返す。
+    pub fn draw_str_scaled(self, canvas: &mut Canvas, x: isize, y: isize, s: &str, color: Color, scale: usize) -> isize {
+        let mut cx = x;
+        let sc = scale as isize;
+        for c in s.chars() {
+            self.draw_char_with(c, 0, 0, |px, py, a| {
+                for dy in 0..sc {
+                    for dx in 0..sc {
+                        canvas.blend_pixel(cx + px * sc + dx, y + py * sc + dy, color, a);
+                    }
+                }
+            });
+            cx += (self.width() * scale) as isize;
+        }
+        cx
+    }
+
     /// キャンバスに文字列を描く（改行は扱わない）。描き終えた右端の x を返す。
     pub fn draw_str(self, canvas: &mut Canvas, x: isize, y: isize, s: &str, color: Color) -> isize {
         let mut cx = x;

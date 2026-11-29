@@ -183,6 +183,44 @@ impl Canvas {
         self.buf.fill(px);
     }
 
+    /// 円を塗る（縁はアンチエイリアス）
+    pub fn fill_circle(&mut self, cx: f32, cy: f32, r: f32, c: Color) {
+        let x0 = (cx - r - 1.0) as isize;
+        let x1 = (cx + r + 1.0) as isize;
+        let y0 = (cy - r - 1.0) as isize;
+        let y1 = (cy + r + 1.0) as isize;
+        for y in y0..=y1 {
+            for x in x0..=x1 {
+                let dx = x as f32 + 0.5 - cx;
+                let dy = y as f32 + 0.5 - cy;
+                let d = libm::sqrtf(dx * dx + dy * dy);
+                let a = (r - d + 0.5).clamp(0.0, 1.0);
+                if a > 0.0 {
+                    self.blend_pixel(x, y, c, (a * 255.0) as u8);
+                }
+            }
+        }
+    }
+
+    /// 輪（ドーナツ形）を描く
+    pub fn draw_ring(&mut self, cx: f32, cy: f32, r_outer: f32, r_inner: f32, c: Color) {
+        let x0 = (cx - r_outer - 1.0) as isize;
+        let x1 = (cx + r_outer + 1.0) as isize;
+        let y0 = (cy - r_outer - 1.0) as isize;
+        let y1 = (cy + r_outer + 1.0) as isize;
+        for y in y0..=y1 {
+            for x in x0..=x1 {
+                let dx = x as f32 + 0.5 - cx;
+                let dy = y as f32 + 0.5 - cy;
+                let d = libm::sqrtf(dx * dx + dy * dy);
+                let a = (r_outer - d + 0.5).clamp(0.0, 1.0) * (d - r_inner + 0.5).clamp(0.0, 1.0);
+                if a > 0.0 {
+                    self.blend_pixel(x, y, c, (a * 255.0) as u8);
+                }
+            }
+        }
+    }
+
     /// 上下方向のグラデーションで矩形を塗る
     pub fn fill_gradient_v(&mut self, x: isize, y: isize, w: usize, h: usize, top: Color, bottom: Color) {
         for i in 0..h {

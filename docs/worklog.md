@@ -51,3 +51,9 @@
 - `kernel/src/console.rs`: 矩形領域のテキストコンソール。折り返し・スクロール（`Canvas::scroll_up` を矩形対応に）、`print!` / `println!`（シリアルにも出す）、`set_color`。
 - panic 画面: VRAM 直書きで「KERNEL PANIC」とメッセージを表示（ロックもヒープも使わない）。QEMU で確認。
 - 残した課題: console は SCREEN のロックを取るので、割り込みハンドラから println! するとデッドロックしうる（3-01/3-02 で割り込み禁止区間を入れる）。
+
+## 2-03 起動ロゴ（2026-11-29）
+- `kernel/src/boot_screen.rs`: 上部にロゴ（歯車風のエンブレム＋「rsos」＋説明）、その下を起動ログのコンソールにする。
+- `boot_screen::step(名前, 処理)`: 「[    ] 名前」を出してから処理し、終わったら「[ OK ]」に書き換える。**実機で止まったら、最後の「[    ]」の行が止まった場所。**
+- COM1 がない場合は「[ -- ] Serial port (COM1): not found」と出す。
+- `Canvas::fill_circle` / `draw_ring`（アンチエイリアス付き）、`Font::draw_str_scaled`（拡大文字。ドット感が出る）を追加。数学関数に `libm`。

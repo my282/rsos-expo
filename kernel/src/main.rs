@@ -3,6 +3,7 @@
 
 extern crate alloc;
 
+mod boot_screen;
 mod console;
 mod font;
 mod framebuffer;
@@ -33,17 +34,19 @@ extern "sysv64" fn _start(boot_info: &'static BootInfo) -> ! {
     serial_println!("heap: {:#x} ({} MiB)", heap, memory::HEAP_SIZE / 1024 / 1024);
 
     framebuffer::init_canvas();
+    boot_screen::init();
+
+    // ここまでに済んだ段階をまとめて表示する
     let (w, h) = (framebuffer::width(), framebuffer::height());
-    console::init(console::Console::new(
-        0,
-        0,
-        w,
-        h,
-        font::Font::NORMAL,
-        Color::new(0xe0, 0xe6, 0xf0),
-        Color::new(0x10, 0x18, 0x30),
-    ));
-    println!("rsos-expo: console ready ({}x{})", w, h);
+    boot_screen::step("Boot info received from UEFI loader", || ());
+    if serial::is_present() {
+        boot_screen::step("Serial port (COM1)", || ());
+    } else {
+        println!("[ -- ] Serial port (COM1): not found");
+    }
+    boot_screen::step("Heap memory (32 MiB)", || ());
+    boot_screen::step("Framebuffer", || ());
+    println!("       {}x{}, stride {}, {:?}", w, h, fb.stride, fb.pixel_format);
 
     if option_env!("RSOS_PANIC_TEST").is_some() {
         panic!("panic test (RSOS_PANIC_TEST)");
