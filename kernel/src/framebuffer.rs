@@ -221,6 +221,39 @@ impl Canvas {
         }
     }
 
+    /// 線を引く（Bresenham）
+    pub fn draw_line(&mut self, x0: isize, y0: isize, x1: isize, y1: isize, c: Color) {
+        let (mut x, mut y) = (x0, y0);
+        let dx = (x1 - x0).abs();
+        let dy = -(y1 - y0).abs();
+        let sx = if x0 < x1 { 1 } else { -1 };
+        let sy = if y0 < y1 { 1 } else { -1 };
+        let mut err = dx + dy;
+        // 画面から極端に外れた線で長時間回らないよう、回数に上限
+        for _ in 0..(dx - dy + 1).min(8192) {
+            self.put_pixel(x, y, c);
+            if x == x1 && y == y1 {
+                break;
+            }
+            let e2 = 2 * err;
+            if e2 >= dy {
+                err += dy;
+                x += sx;
+            }
+            if e2 <= dx {
+                err += dx;
+                y += sy;
+            }
+        }
+    }
+
+    /// 太さ 2 の線
+    pub fn draw_line_thick(&mut self, x0: isize, y0: isize, x1: isize, y1: isize, c: Color) {
+        self.draw_line(x0, y0, x1, y1, c);
+        self.draw_line(x0 + 1, y0, x1 + 1, y1, c);
+        self.draw_line(x0, y0 + 1, x1, y1 + 1, c);
+    }
+
     /// 上下方向のグラデーションで矩形を塗る
     pub fn fill_gradient_v(&mut self, x: isize, y: isize, w: usize, h: usize, top: Color, bottom: Color) {
         for i in 0..h {

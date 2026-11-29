@@ -153,15 +153,15 @@ fn calibrate() -> (u64, Calibration) {
         }
     }
     // CPUID 0x15: ECX = コア水晶の周波数 (Hz)。0x16: ECX = バス周波数 (MHz)。APIC タイマはこれで動く。
-    let max_leaf = unsafe { __cpuid(0) }.eax;
+    let max_leaf = __cpuid(0).eax;
     if max_leaf >= 0x15 {
-        let ecx = unsafe { __cpuid(0x15) }.ecx as u64;
+        let ecx = __cpuid(0x15).ecx as u64;
         if ecx != 0 {
             return (ecx / 16, Calibration::Cpuid);
         }
     }
     if max_leaf >= 0x16 {
-        let bus_mhz = unsafe { __cpuid(0x16) }.ecx as u64 & 0xffff;
+        let bus_mhz = __cpuid(0x16).ecx as u64 & 0xffff;
         if bus_mhz != 0 {
             return (bus_mhz * 1_000_000 / 16, Calibration::Cpuid);
         }

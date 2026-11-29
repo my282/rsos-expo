@@ -5,6 +5,7 @@ extern crate alloc;
 
 mod boot_screen;
 mod console;
+mod demo;
 mod font;
 mod framebuffer;
 mod interrupts;
@@ -16,7 +17,6 @@ mod timer;
 
 use boot_info::{BootInfo, UEFI_PAGE_SIZE, memory_type};
 use core::arch::asm;
-use framebuffer::Color;
 
 const KERNEL_STACK_SIZE: usize = 256 * 1024;
 
@@ -98,9 +98,10 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         panic!("panic test (RSOS_PANIC_TEST)");
     }
 
-    loop {
-        hlt()
-    }
+    println!();
+    println!("Boot complete. Starting demo in 3 seconds...");
+    timer::sleep_ms(3000);
+    demo::run();
 }
 
 /// 全画面の転送にかかる時間を測って表示する（実機の VRAM が遅いかどうかを 12/1 に確かめるため）
@@ -139,6 +140,3 @@ fn print_memory_map(info: &BootInfo) {
     serial_println!("usable after boot: {} MiB", free_pages * UEFI_PAGE_SIZE / 1024 / 1024);
 }
 
-fn hlt() {
-    unsafe { asm!("hlt") }
-}
