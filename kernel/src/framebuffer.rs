@@ -257,18 +257,28 @@ impl Canvas {
         self.fill_rect(x as isize, (y_end - dy) as isize, x_end - x, dy, fill);
     }
 
-    /// バックバッファの指定範囲の行を画面（VRAM）へ転送する。
-    pub fn present_rows(&self, y: usize, h: usize) {
+    /// バックバッファの矩形範囲を画面（VRAM）へ転送する。
+    /// VRAM はキャッシュされない設定のこともあり書き込みが遅いので、変わった所だけ転送すること。
+    pub fn present_rect(&self, x: usize, y: usize, w: usize, h: usize) {
         let Some(hw) = HW.get() else { return };
         let stride = hw.info.stride as usize;
         let base = hw.info.base as *mut u32;
+        let x_end = (x + w).min(self.width);
         let y_end = (y + h).min(self.height);
+        if x >= x_end {
+            return;
+        }
         for yy in y..y_end {
-            let src = &self.buf[yy * self.width..(yy + 1) * self.width];
+            let src = &self.buf[yy * self.width + x..yy * self.width + x_end];
             unsafe {
-                core::ptr::copy_nonoverlapping(src.as_ptr(), base.add(yy * stride), self.width);
+                core::ptr::copy_nonoverlapping(src.as_ptr(), base.add(yy * stride + x), x_end - x);
             }
         }
+    }
+
+    /// バックバッファの指定範囲の行を画面（VRAM）へ転送する。
+    pub fn present_rows(&self, y: usize, h: usize) {
+        self.present_rect(0, y, self.width, h);
     }
 
     /// バックバッファ全体を画面へ転送する。

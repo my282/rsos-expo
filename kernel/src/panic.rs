@@ -38,8 +38,9 @@ pub fn fatal(msg: fmt::Arguments) -> ! {
 fn fatal_inner(msg: fmt::Arguments) -> ! {
     // シリアルのロックを持ったまま止まった場合に備え、強制的に解除する
     unsafe { crate::serial::SERIAL.force_unlock() };
-    serial_println!("\n!!! KERNEL PANIC !!!\n{}", msg);
+    // 実機には COM1 がないこともあるので、画面を先に描く
     show_on_screen(msg);
+    serial_println!("\n!!! KERNEL PANIC !!!\n{}", msg);
     halt_forever();
 }
 

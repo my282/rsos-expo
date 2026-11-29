@@ -12,6 +12,7 @@ mod memory;
 mod panic;
 mod port;
 mod serial;
+mod timer;
 
 use boot_info::{BootInfo, UEFI_PAGE_SIZE, memory_type};
 use core::arch::asm;
@@ -76,6 +77,17 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     boot_screen::step("GDT and TSS", interrupts::init_gdt);
     boot_screen::step("IDT and CPU exception handlers", interrupts::init_idt);
     unsafe { asm!("int3") };
+    let t = boot_screen::step("Local APIC timer (1000 Hz)", timer::init);
+    println!(
+        "       {} mode, {} MHz bus, calibrated by {:?}",
+        if t.x2apic { "x2APIC" } else { "xAPIC" },
+        t.apic_hz * 16 / 1_000_000,
+        t.calibration
+    );
+    boot_screen::step("Enable interrupts", interrupts::enable);
+    boot_screen::step("Wait 1 second using the timer", || timer::sleep_ms(1000));
+    println!("       uptime {} ms", timer::ms());
+    measure_present();
 
     if option_env!("RSOS_FAULT_TEST").is_some() {
         // 存在しないアドレスを読んで Page Fault を起こす
@@ -89,6 +101,20 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     loop {
         hlt()
     }
+}
+
+/// 全画面の転送にかかる時間を測って表示する（実機の VRAM が遅いかどうかを 12/1 に確かめるため）
+fn measure_present() {
+    let start = timer::ms();
+    let n = 10;
+    for _ in 0..n {
+        // 割り込みハンドラは SCREEN に触らないので、割り込みを止めずに測る（止めるとタイマを取りこぼす）
+        if let Some(s) = framebuffer::SCREEN.lock().as_ref() {
+            s.present();
+        }
+    }
+    let per = (timer::ms() - start) as f32 / n as f32;
+    println!("       full-screen present: {:.1} ms", per);
 }
 
 fn print_memory_map(info: &BootInfo) {

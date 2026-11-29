@@ -45,7 +45,7 @@ impl Console {
         let Some(s) = guard.as_mut() else { return };
         let w = self.cols * self.font.width();
         s.fill_rect(self.x as isize, self.y as isize, w, self.pixel_height(), self.bg);
-        s.present_rows(self.y, self.pixel_height());
+        s.present_rect(self.x, self.y, w, self.pixel_height());
     }
 
     fn newline(&mut self) {
@@ -60,7 +60,7 @@ impl Console {
         let lh = self.font.height();
         let w = self.cols * self.font.width();
         s.scroll_up(self.x, self.y, w, self.pixel_height(), lh, self.bg);
-        s.present_rows(self.y, self.pixel_height());
+        s.present_rect(self.x, self.y, w, self.pixel_height());
     }
 
     fn write_char(&mut self, c: char) {
@@ -80,7 +80,7 @@ impl Console {
                     s.fill_rect(px, py, fw, fh, self.bg);
                     let fg = self.fg;
                     self.font.draw_char_with(c, px, py, |x, y, a| s.blend_pixel(x, y, fg, a));
-                    s.present_rows(py as usize, fh);
+                    s.present_rect(px as usize, py as usize, fw, fh);
                 }
                 self.col += 1;
             }
