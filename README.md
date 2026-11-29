@@ -8,8 +8,8 @@ PS/2 キーボード（またはそれとして見える USB キーボード）�
 | 起動画面 | 星空とワイヤーフレーム |
 |---|---|
 | ![起動画面](docs/images/boot.png) | ![星空とワイヤーフレーム](docs/images/demo-space.png) |
-| **プラズマ** | **ライフゲーム** |
-| ![プラズマ](docs/images/demo-plasma.png) | ![ライフゲーム](docs/images/demo-life.png) |
+| **スピログラフとリサージュ曲線** | **回転する立体** |
+| ![スピログラフ](docs/images/demo-curves.png) | ![回転する立体](docs/images/demo-solids.png) |
 
 ### できること
 - UEFI ブートローダ（自作）: メモリマップと GOP フレームバッファを取得し、カーネル ELF を読み込んでジャンプ

@@ -74,6 +74,7 @@ const OCTA_V: [(f32, f32, f32); 6] = [(1., 0., 0.), (-1., 0., 0.), (0., 1., 0.),
 const OCTA_E: [(usize, usize); 12] =
     [(0, 2), (0, 3), (0, 4), (0, 5), (1, 2), (1, 3), (1, 4), (1, 5), (2, 4), (4, 3), (3, 5), (5, 2)];
 
+/// 頂点と辺の線画を回転・透視投影して描く。色は手前ほど明るくする。
 fn draw_wire(
     s: &mut Canvas,
     verts: &[(f32, f32, f32)],
@@ -85,16 +86,22 @@ fn draw_wire(
 ) {
     let (sx, cxr) = (libm::sinf(ax), libm::cosf(ax));
     let (sy, cyr) = (libm::sinf(ay), libm::cosf(ay));
-    let mut p = [(0isize, 0isize); 8];
-    for (i, &(x, y, z)) in verts.iter().enumerate() {
-        // Y 軸回転 → X 軸回転 → 透視投影
-        let (x1, z1) = (x * cyr + z * sy, -x * sy + z * cyr);
-        let (y2, z2) = (y * cxr - z1 * sx, y * sx + z1 * cxr);
-        let d = 4.0 / (z2 + 5.0);
-        p[i] = ((cx + x1 * scale * d) as isize, (cy + y2 * scale * d) as isize);
-    }
+    let p: Vec<(isize, isize, f32)> = verts
+        .iter()
+        .map(|&(x, y, z)| {
+            // Y 軸回転 → X 軸回転 → 透視投影
+            let (x1, z1) = (x * cyr + z * sy, -x * sy + z * cyr);
+            let (y2, z2) = (y * cxr - z1 * sx, y * sx + z1 * cxr);
+            let d = 4.0 / (z2 + 5.0);
+            ((cx + x1 * scale * d) as isize, (cy + y2 * scale * d) as isize, z2)
+        })
+        .collect();
+    let dark = Color::new(0x04, 0x06, 0x10);
     for &(a, b) in edges {
-        s.draw_line_thick(p[a].0, p[a].1, p[b].0, p[b].1, color);
+        // 奥（z が大きい）ほど背景に近い色にする
+        let z = (p[a].2 + p[b].2) * 0.5;
+        let t = ((z + 1.2) / 2.4 * 170.0).clamp(0.0, 170.0) as u8;
+        s.draw_line_thick(p[a].0, p[a].1, p[b].0, p[b].1, color.lerp(dark, t));
     }
 }
 
@@ -128,139 +135,204 @@ impl Scene for Space {
     }
 }
 
-// ---------------------------------------------------------------- シーン2: プラズマ
+// ---------------------------------------------------------------- シーン2: 幾何学模様
 
-struct Plasma {
-    sin: [i32; 256],
-    palette: [Color; 256],
+/// スピログラフ（内サイクロイド）とリサージュ曲線を、少しずつ描いていく
+struct Curves {
+    pattern: usize,
+    points: Vec<(f32, f32)>,
+    started: u64,
 }
 
-impl Plasma {
+const DRAW_MS: u64 = 9_000; // 1枚を描き終えるまで
+const HOLD_MS: u64 = 3_000; // 描き終えてから次の模様まで
+const CURVE_POINTS: usize = 2400;
+
+impl Curves {
     fn new() -> Self {
-        let mut sin = [0; 256];
-        let mut palette = [Color::BLACK; 256];
-        for i in 0..256 {
-            let a = i as f32 * core::f32::consts::PI * 2.0 / 256.0;
-            sin[i] = (libm::sinf(a) * 127.0) as i32;
-            let c = |ph: f32| ((libm::sinf(a + ph) * 0.5 + 0.5) * 255.0) as u8;
-            palette[i] = Color::new(c(0.0), c(2.1), c(4.2));
+        let mut c = Self { pattern: 0, points: Vec::new(), started: 0 };
+        c.build();
+        c
+    }
+
+    /// 模様の点列を作る（-1〜1 の範囲）
+    fn build(&mut self) {
+        use core::f32::consts::PI;
+        // (種類, a, b, c): スピログラフは R=a, r=b, d=c、リサージュは周波数 a:b と位相 c
+        const PATTERNS: [(u8, f32, f32, f32); 6] = [
+            (0, 5.0, 3.0, 2.2),
+            (1, 3.0, 4.0, 0.5),
+            (0, 7.0, 4.0, 3.0),
+            (1, 5.0, 6.0, 0.25),
+            (0, 9.0, 5.0, 2.0),
+            (1, 7.0, 8.0, 0.75),
+        ];
+        let (kind, a, b, c) = PATTERNS[self.pattern % PATTERNS.len()];
+        self.points.clear();
+        for i in 0..=CURVE_POINTS {
+            let u = i as f32 / CURVE_POINTS as f32;
+            let p = if kind == 0 {
+                // 内サイクロイド: 閉じるまでに b 周（a, b は互いに素）
+                let t = u * 2.0 * PI * b;
+                let k = (a - b) / b;
+                let x = (a - b) * libm::cosf(t) + c * libm::cosf(k * t);
+                let y = (a - b) * libm::sinf(t) - c * libm::sinf(k * t);
+                let m = a - b + c;
+                (x / m, y / m)
+            } else {
+                let t = u * 2.0 * PI;
+                (libm::sinf(a * t + c * PI), libm::sinf(b * t))
+            };
+            self.points.push(p);
         }
-        Self { sin, palette }
     }
 }
 
-impl Scene for Plasma {
+impl Scene for Curves {
     fn name(&self) -> &'static str {
-        "Plasma"
+        "Spirograph & Lissajous curves"
     }
     fn draw(&mut self, s: &mut Canvas, w: usize, h: usize, t: u64) {
-        const B: usize = 4;
-        let t = (t / 16) as usize;
-        let sin = &self.sin;
-        for by in 0..h.div_ceil(B) {
-            for bx in 0..w.div_ceil(B) {
-                let v = sin[(bx * 3 + t) & 255]
-                    + sin[(by * 4 + t * 2) & 255]
-                    + sin[((bx + by) * 2 + t * 3) & 255]
-                    + sin[((sin[(bx + t) & 255] + 128) as usize + by * 5) & 255];
-                let idx = ((v / 4 + 128) as usize + t) & 255;
-                s.fill_rect((bx * B) as isize, (by * B) as isize, B, B, self.palette[idx]);
+        if t < self.started || t >= self.started + DRAW_MS + HOLD_MS {
+            if t >= self.started + DRAW_MS + HOLD_MS {
+                self.pattern += 1;
+                self.build();
             }
+            self.started = t;
+        }
+        let local = t - self.started;
+        s.fill_rect(0, 0, w, h, Color::new(0x04, 0x06, 0x10));
+        let n = self.points.len();
+        let shown = ((n as u64 * local.min(DRAW_MS)) / DRAW_MS) as usize;
+        let r = (h.min(w) as f32) * 0.42;
+        let (cx, cy) = (w as f32 / 2.0, h as f32 / 2.0);
+        let to_screen = |p: (f32, f32)| ((cx + p.0 * r) as isize, (cy + p.1 * r) as isize);
+        // オレンジ → 明るいクリーム色 → 水色（2色を直接混ぜると途中がくすむので、明るい色を経由する）
+        let c0 = boot_screen::ACCENT;
+        let mid = Color::new(0xf4, 0xe8, 0xc8);
+        let c1 = Color::new(0x59, 0xc8, 0xf0);
+        for i in 1..shown.min(n) {
+            let (x0, y0) = to_screen(self.points[i - 1]);
+            let (x1, y1) = to_screen(self.points[i]);
+            let u = i * 510 / n;
+            let c = if u < 255 { c0.lerp(mid, u as u8) } else { mid.lerp(c1, (u - 255).min(255) as u8) };
+            s.draw_line_thick(x0, y0, x1, y1, c);
+        }
+        // 描いている先端に小さな光の点
+        if shown > 0 && shown < n {
+            let (x, y) = to_screen(self.points[shown]);
+            s.fill_circle(x as f32, y as f32, 4.0, Color::WHITE);
         }
     }
 }
 
-// ---------------------------------------------------------------- シーン3: ライフゲーム
+// ---------------------------------------------------------------- シーン3: いろいろな立体
 
-struct Life {
-    cols: usize,
-    rows: usize,
-    cells: Vec<u8>,
-    next: Vec<u8>,
-    age: Vec<u8>,
-    rng: Rng,
-    last_step: u64,
-    stale: u32,
+struct Mesh {
+    name: &'static str,
+    verts: Vec<(f32, f32, f32)>,
+    edges: Vec<(usize, usize)>,
+    color: Color,
 }
 
-const CELL: usize = 8;
-
-impl Life {
-    fn new(seed: u64) -> Self {
-        Self { cols: 0, rows: 0, cells: Vec::new(), next: Vec::new(), age: Vec::new(), rng: Rng(seed), last_step: 0, stale: 0 }
-    }
-    fn seed(&mut self) {
-        for c in self.cells.iter_mut() {
-            *c = (self.rng.range(100) < 30) as u8;
-        }
-        self.age.fill(0);
-        self.stale = 0;
-    }
-    fn step(&mut self) {
-        let (cw, ch) = (self.cols, self.rows);
-        let mut alive = 0;
-        let mut changed = 0;
-        for y in 0..ch {
-            for x in 0..cw {
-                let mut n = 0;
-                for dy in [ch - 1, 0, 1] {
-                    for dx in [cw - 1, 0, 1] {
-                        if dx == 0 && dy == 0 {
-                            continue;
-                        }
-                        n += self.cells[((y + dy) % ch) * cw + (x + dx) % cw];
-                    }
-                }
-                let i = y * cw + x;
-                let live = matches!((self.cells[i], n), (1, 2) | (1, 3) | (0, 3));
-                self.next[i] = live as u8;
-                alive += live as u32;
-                changed += (self.next[i] != self.cells[i]) as u32;
-                self.age[i] = if live { self.age[i].saturating_add(1) } else { 0 };
-            }
-        }
-        core::mem::swap(&mut self.cells, &mut self.next);
-        // 動きがほとんどなくなったら種をまき直す
-        if changed < (cw * ch / 400) as u32 || alive == 0 {
-            self.stale += 1;
-            if self.stale > 30 {
-                self.seed();
+/// 正二十面体
+fn icosahedron() -> Mesh {
+    let g = (1.0 + libm::sqrtf(5.0)) / 2.0;
+    let n = libm::sqrtf(1.0 + g * g);
+    let raw = [
+        (-1., g, 0.), (1., g, 0.), (-1., -g, 0.), (1., -g, 0.),
+        (0., -1., g), (0., 1., g), (0., -1., -g), (0., 1., -g),
+        (g, 0., -1.), (g, 0., 1.), (-g, 0., -1.), (-g, 0., 1.),
+    ];
+    let verts: Vec<_> = raw.iter().map(|&(x, y, z): &(f32, f32, f32)| (x / n * 1.3, y / n * 1.3, z / n * 1.3)).collect();
+    // 辺の長さが 2 の組を辺にする
+    let mut edges = Vec::new();
+    for i in 0..12 {
+        for j in i + 1..12 {
+            let (a, b) = (raw[i], raw[j]);
+            let d = (a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1) + (a.2 - b.2) * (a.2 - b.2);
+            if libm::fabsf(d - 4.0) < 0.01 {
+                edges.push((i, j));
             }
         }
     }
+    Mesh { name: "icosahedron", verts, edges, color: Color::new(0x59, 0xc8, 0xf0) }
 }
 
-impl Scene for Life {
+/// トーラス（ドーナツ形）
+fn torus() -> Mesh {
+    use core::f32::consts::PI;
+    let (nu, nv) = (24, 12);
+    let (big, small) = (1.0, 0.42);
+    let mut verts = Vec::new();
+    let mut edges = Vec::new();
+    for i in 0..nu {
+        let u = i as f32 * 2.0 * PI / nu as f32;
+        for j in 0..nv {
+            let v = j as f32 * 2.0 * PI / nv as f32;
+            let r = big + small * libm::cosf(v);
+            verts.push((r * libm::cosf(u), small * libm::sinf(v), r * libm::sinf(u)));
+            let k = i * nv + j;
+            edges.push((k, i * nv + (j + 1) % nv));
+            edges.push((k, ((i + 1) % nu) * nv + j));
+        }
+    }
+    Mesh { name: "torus", verts, edges, color: boot_screen::ACCENT }
+}
+
+/// 地球儀のような球（緯線と経線）
+fn globe() -> Mesh {
+    use core::f32::consts::PI;
+    let (nlat, nlon) = (8, 18);
+    let mut verts = Vec::new();
+    let mut edges = Vec::new();
+    for i in 1..nlat {
+        let lat = PI * i as f32 / nlat as f32 - PI / 2.0;
+        for j in 0..nlon {
+            let lon = j as f32 * 2.0 * PI / nlon as f32;
+            verts.push((libm::cosf(lat) * libm::cosf(lon) * 1.2, libm::sinf(lat) * 1.2, libm::cosf(lat) * libm::sinf(lon) * 1.2));
+            let k = (i - 1) * nlon + j;
+            edges.push((k, (i - 1) * nlon + (j + 1) % nlon));
+            if i + 1 < nlat {
+                edges.push((k, i * nlon + j));
+            }
+        }
+    }
+    // 北極・南極
+    let north = verts.len();
+    verts.push((0.0, 1.2, 0.0));
+    let south = verts.len();
+    verts.push((0.0, -1.2, 0.0));
+    for j in 0..nlon {
+        edges.push((south, j));
+        edges.push((north, (nlat - 2) * nlon + j));
+    }
+    Mesh { name: "globe", verts, edges, color: Color::new(0x7c, 0xe0, 0x9a) }
+}
+
+struct Solids {
+    meshes: Vec<Mesh>,
+}
+
+const SOLID_MS: u64 = 6_700;
+
+impl Scene for Solids {
     fn name(&self) -> &'static str {
-        "Conway's Game of Life"
+        "Rotating solids"
     }
     fn draw(&mut self, s: &mut Canvas, w: usize, h: usize, t: u64) {
-        let (cw, ch) = (w / CELL, h / CELL);
-        if cw != self.cols || ch != self.rows || t < self.last_step {
-            self.cols = cw;
-            self.rows = ch;
-            self.cells = alloc::vec![0; cw * ch];
-            self.next = alloc::vec![0; cw * ch];
-            self.age = alloc::vec![0; cw * ch];
-            self.seed();
-            self.last_step = t;
-        }
-        if t >= self.last_step + 80 {
-            self.step();
-            self.last_step = t;
-        }
-        s.fill_rect(0, 0, w, h, Color::new(0x08, 0x0c, 0x18));
-        let young = Color::new(0xff, 0xd0, 0x60);
-        let old = Color::new(0x40, 0x90, 0xf0);
-        for y in 0..ch {
-            for x in 0..cw {
-                let i = y * cw + x;
-                if self.cells[i] != 0 {
-                    let c = young.lerp(old, self.age[i].min(60) * 4);
-                    s.fill_rect((x * CELL) as isize, (y * CELL) as isize, CELL - 1, CELL - 1, c);
-                }
-            }
-        }
+        s.fill_rect(0, 0, w, h, Color::new(0x04, 0x06, 0x10));
+        let m = &self.meshes[((t / SOLID_MS) as usize) % self.meshes.len()];
+        let local = t % SOLID_MS;
+        // 切り替わりの前後 0.5 秒で拡大・縮小する
+        let grow = (local.min(SOLID_MS - local).min(500) as f32) / 500.0;
+        let a = t as f32 / 1000.0;
+        let scale = (h as f32) * 0.36 * grow;
+        let c = (w as f32 / 2.0, h as f32 / 2.0);
+        draw_wire(s, &m.verts, &m.edges, (0.35 + libm::sinf(a * 0.3) * 0.25, a * 0.6), scale, c, m.color);
+        let f = Font::LARGE;
+        let tw = f.text_width(m.name) as isize;
+        f.draw_str(s, (w as isize - tw) / 2, h as isize - 48, m.name, boot_screen::DIM);
     }
 }
 
@@ -343,7 +415,7 @@ pub fn run() -> ! {
     let cpu = cpu_brand();
     let seed = timer::ms() ^ 0x9e37_79b9_7f4a_7c15;
     let mut scenes: [&mut dyn Scene; 3] =
-        [&mut Space::new(seed), &mut Plasma::new(), &mut Life::new(seed.rotate_left(17))];
+        [&mut Space::new(seed), &mut Curves::new(), &mut Solids { meshes: alloc::vec![icosahedron(), torus(), globe()] }];
 
     let mut kb = Keyboard::new();
     let n = scenes.len();
