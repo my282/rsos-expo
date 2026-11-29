@@ -215,6 +215,7 @@ macro_rules! entry {
     };
 }
 
+// 全 256 ベクタに入口を作る（未登録のベクタに割り込みが来ても #GP にならないように）
 entry!(v0, 0);
 entry!(v1, 1);
 entry!(v2, 2);
@@ -247,7 +248,6 @@ entry!(v28, 28);
 entry!(v29, 29, err);
 entry!(v30, 30, err);
 entry!(v31, 31);
-// ハードウェア割り込み（IRQ 0〜15 を 32〜47 に割り当てる）
 entry!(v32, 32);
 entry!(v33, 33);
 entry!(v34, 34);
@@ -264,24 +264,226 @@ entry!(v44, 44);
 entry!(v45, 45);
 entry!(v46, 46);
 entry!(v47, 47);
-// Local APIC 用（タイマ・スプリアス）
 entry!(v48, 48);
+entry!(v49, 49);
+entry!(v50, 50);
+entry!(v51, 51);
+entry!(v52, 52);
+entry!(v53, 53);
+entry!(v54, 54);
+entry!(v55, 55);
+entry!(v56, 56);
+entry!(v57, 57);
+entry!(v58, 58);
+entry!(v59, 59);
+entry!(v60, 60);
+entry!(v61, 61);
+entry!(v62, 62);
+entry!(v63, 63);
+entry!(v64, 64);
+entry!(v65, 65);
+entry!(v66, 66);
+entry!(v67, 67);
+entry!(v68, 68);
+entry!(v69, 69);
+entry!(v70, 70);
+entry!(v71, 71);
+entry!(v72, 72);
+entry!(v73, 73);
+entry!(v74, 74);
+entry!(v75, 75);
+entry!(v76, 76);
+entry!(v77, 77);
+entry!(v78, 78);
+entry!(v79, 79);
+entry!(v80, 80);
+entry!(v81, 81);
+entry!(v82, 82);
+entry!(v83, 83);
+entry!(v84, 84);
+entry!(v85, 85);
+entry!(v86, 86);
+entry!(v87, 87);
+entry!(v88, 88);
+entry!(v89, 89);
+entry!(v90, 90);
+entry!(v91, 91);
+entry!(v92, 92);
+entry!(v93, 93);
+entry!(v94, 94);
+entry!(v95, 95);
+entry!(v96, 96);
+entry!(v97, 97);
+entry!(v98, 98);
+entry!(v99, 99);
+entry!(v100, 100);
+entry!(v101, 101);
+entry!(v102, 102);
+entry!(v103, 103);
+entry!(v104, 104);
+entry!(v105, 105);
+entry!(v106, 106);
+entry!(v107, 107);
+entry!(v108, 108);
+entry!(v109, 109);
+entry!(v110, 110);
+entry!(v111, 111);
+entry!(v112, 112);
+entry!(v113, 113);
+entry!(v114, 114);
+entry!(v115, 115);
+entry!(v116, 116);
+entry!(v117, 117);
+entry!(v118, 118);
+entry!(v119, 119);
+entry!(v120, 120);
+entry!(v121, 121);
+entry!(v122, 122);
+entry!(v123, 123);
+entry!(v124, 124);
+entry!(v125, 125);
+entry!(v126, 126);
+entry!(v127, 127);
+entry!(v128, 128);
+entry!(v129, 129);
+entry!(v130, 130);
+entry!(v131, 131);
+entry!(v132, 132);
+entry!(v133, 133);
+entry!(v134, 134);
+entry!(v135, 135);
+entry!(v136, 136);
+entry!(v137, 137);
+entry!(v138, 138);
+entry!(v139, 139);
+entry!(v140, 140);
+entry!(v141, 141);
+entry!(v142, 142);
+entry!(v143, 143);
+entry!(v144, 144);
+entry!(v145, 145);
+entry!(v146, 146);
+entry!(v147, 147);
+entry!(v148, 148);
+entry!(v149, 149);
+entry!(v150, 150);
+entry!(v151, 151);
+entry!(v152, 152);
+entry!(v153, 153);
+entry!(v154, 154);
+entry!(v155, 155);
+entry!(v156, 156);
+entry!(v157, 157);
+entry!(v158, 158);
+entry!(v159, 159);
+entry!(v160, 160);
+entry!(v161, 161);
+entry!(v162, 162);
+entry!(v163, 163);
+entry!(v164, 164);
+entry!(v165, 165);
+entry!(v166, 166);
+entry!(v167, 167);
+entry!(v168, 168);
+entry!(v169, 169);
+entry!(v170, 170);
+entry!(v171, 171);
+entry!(v172, 172);
+entry!(v173, 173);
+entry!(v174, 174);
+entry!(v175, 175);
+entry!(v176, 176);
+entry!(v177, 177);
+entry!(v178, 178);
+entry!(v179, 179);
+entry!(v180, 180);
+entry!(v181, 181);
+entry!(v182, 182);
+entry!(v183, 183);
+entry!(v184, 184);
+entry!(v185, 185);
+entry!(v186, 186);
+entry!(v187, 187);
+entry!(v188, 188);
+entry!(v189, 189);
+entry!(v190, 190);
+entry!(v191, 191);
+entry!(v192, 192);
+entry!(v193, 193);
+entry!(v194, 194);
+entry!(v195, 195);
+entry!(v196, 196);
+entry!(v197, 197);
+entry!(v198, 198);
+entry!(v199, 199);
+entry!(v200, 200);
+entry!(v201, 201);
+entry!(v202, 202);
+entry!(v203, 203);
+entry!(v204, 204);
+entry!(v205, 205);
+entry!(v206, 206);
+entry!(v207, 207);
+entry!(v208, 208);
+entry!(v209, 209);
+entry!(v210, 210);
+entry!(v211, 211);
+entry!(v212, 212);
+entry!(v213, 213);
+entry!(v214, 214);
+entry!(v215, 215);
+entry!(v216, 216);
+entry!(v217, 217);
+entry!(v218, 218);
+entry!(v219, 219);
+entry!(v220, 220);
+entry!(v221, 221);
+entry!(v222, 222);
+entry!(v223, 223);
+entry!(v224, 224);
+entry!(v225, 225);
+entry!(v226, 226);
+entry!(v227, 227);
+entry!(v228, 228);
+entry!(v229, 229);
+entry!(v230, 230);
+entry!(v231, 231);
+entry!(v232, 232);
+entry!(v233, 233);
+entry!(v234, 234);
+entry!(v235, 235);
+entry!(v236, 236);
+entry!(v237, 237);
+entry!(v238, 238);
+entry!(v239, 239);
+entry!(v240, 240);
+entry!(v241, 241);
+entry!(v242, 242);
+entry!(v243, 243);
+entry!(v244, 244);
+entry!(v245, 245);
+entry!(v246, 246);
+entry!(v247, 247);
+entry!(v248, 248);
+entry!(v249, 249);
+entry!(v250, 250);
+entry!(v251, 251);
+entry!(v252, 252);
+entry!(v253, 253);
+entry!(v254, 254);
 entry!(v255, 255);
 
 pub const VEC_IRQ_BASE: u8 = 32;
 pub const VEC_APIC_TIMER: u8 = 48;
 pub const VEC_SPURIOUS: u8 = 255;
 
-const ENTRIES: [extern "C" fn(); 50] = [
-    v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23,
-    v24, v25, v26, v27, v28, v29, v30, v31, v32, v33, v34, v35, v36, v37, v38, v39, v40, v41, v42, v43, v44, v45,
-    v46, v47, v48, v255,
+const ENTRIES: [extern "C" fn(); 256] = [
+v0,v1,v2,v3,v4,v5,v6,v7,v8,v9,v10,v11,v12,v13,v14,v15,v16,v17,v18,v19,v20,v21,v22,v23,v24,v25,v26,v27,v28,v29,v30,v31,v32,v33,v34,v35,v36,v37,v38,v39,v40,v41,v42,v43,v44,v45,v46,v47,v48,v49,v50,v51,v52,v53,v54,v55,v56,v57,v58,v59,v60,v61,v62,v63,v64,v65,v66,v67,v68,v69,v70,v71,v72,v73,v74,v75,v76,v77,v78,v79,v80,v81,v82,v83,v84,v85,v86,v87,v88,v89,v90,v91,v92,v93,v94,v95,v96,v97,v98,v99,v100,v101,v102,v103,v104,v105,v106,v107,v108,v109,v110,v111,v112,v113,v114,v115,v116,v117,v118,v119,v120,v121,v122,v123,v124,v125,v126,v127,v128,v129,v130,v131,v132,v133,v134,v135,v136,v137,v138,v139,v140,v141,v142,v143,v144,v145,v146,v147,v148,v149,v150,v151,v152,v153,v154,v155,v156,v157,v158,v159,v160,v161,v162,v163,v164,v165,v166,v167,v168,v169,v170,v171,v172,v173,v174,v175,v176,v177,v178,v179,v180,v181,v182,v183,v184,v185,v186,v187,v188,v189,v190,v191,v192,v193,v194,v195,v196,v197,v198,v199,v200,v201,v202,v203,v204,v205,v206,v207,v208,v209,v210,v211,v212,v213,v214,v215,v216,v217,v218,v219,v220,v221,v222,v223,v224,v225,v226,v227,v228,v229,v230,v231,v232,v233,v234,v235,v236,v237,v238,v239,v240,v241,v242,v243,v244,v245,v246,v247,v248,v249,v250,v251,v252,v253,v254,v255,
 ];
 
 pub fn init_idt() {
     unsafe {
-        for (i, f) in ENTRIES.iter().enumerate() {
-            let vec = if i == 49 { 255 } else { i };
+        for (vec, f) in ENTRIES.iter().enumerate() {
             let ist = if vec == 8 { DOUBLE_FAULT_IST } else { 0 };
             IDT[vec] = IdtEntry::new(*f as u64, ist);
         }
@@ -291,6 +493,9 @@ pub fn init_idt() {
 }
 
 // ---------------------------------------------------------------- 振り分け
+
+/// 登録されていないベクタに来た割り込みの数（情報として表示する）
+pub static UNKNOWN_IRQS: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
 
 /// ハードウェア割り込みのハンドラ（vector → 関数）。EOI はハンドラ側で送る。
 static HANDLERS: Mutex<[Option<fn(&mut InterruptFrame)>; 256]> = Mutex::new([None; 256]);
@@ -313,8 +518,10 @@ extern "C" fn dispatch(frame: &mut InterruptFrame) {
     match handler {
         Some(f) => f(frame),
         None => {
+            // 知らない割り込み: 数えて EOI だけ送る（スプリアスには EOI を送らない）
             if vec != VEC_SPURIOUS as usize {
-                crate::serial_println!("unhandled interrupt {}", vec);
+                UNKNOWN_IRQS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+                crate::timer::eoi();
             }
         }
     }

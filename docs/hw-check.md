@@ -25,8 +25,11 @@
   - `xAPIC mode, ... MHz bus, calibrated by ...` の行（Pit / Cpuid / Guess のどれか）
   - `uptime ... ms` の行（1 秒待った結果。1000 前後なら正常）
   - `full-screen present: ... ms` の行（画面全体の転送時間。大きいとデモがカクつく）
+  - `diag:` で始まる2行（CPU の型番、タイマの周波数情報、フレームバッファのキャッシュ種別）
+  - `note: ... unexpected interrupts` の行が出ていれば、その数
 - 途中で止まる → **最後の `[    ]`（OK になっていない行）を撮る**。そこが止まった場所
 - 赤い画面（KERNEL PANIC）→ **画面全体を撮る**（例外名と RIP があれば原因を追える）
+- 「Timer interrupts are not arriving」の赤い画面 → タイマ割り込みが来ていない。**画面全体を撮る**（APIC の状態が出ている）
 
 ### C. デモ
 - [ ] 3 秒後にデモが始まり、20 秒ごとに「星空とワイヤーフレーム」「プラズマ」「ライフゲーム」が切り替わる

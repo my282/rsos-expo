@@ -2,7 +2,7 @@
 //!
 //! ページテーブルは UEFI の恒等マップ（仮想アドレス = 物理アドレス）のまま使う。
 //! 空き領域は UEFI メモリマップの CONVENTIONAL だけを使う。BOOT_SERVICES_* も理屈上は空きだが、
-//! カーネルのスタック（UEFI のスタックをそのまま使っている）がそこにあるので触らない。
+//! ブート情報（ローダのスタック上）や UEFI のページテーブルがそこにあるので触らない。
 
 use boot_info::{MemoryMapInfo, UEFI_PAGE_SIZE, memory_type};
 use linked_list_allocator::LockedHeap;

@@ -6,6 +6,7 @@ extern crate alloc;
 mod boot_screen;
 mod console;
 mod demo;
+mod diag;
 mod font;
 mod framebuffer;
 mod interrupts;
@@ -85,10 +86,16 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
         t.apic_hz * 16 / 1_000_000,
         t.calibration
     );
+    diag::print(fb.base, t.tpr_initial, t.apic_base);
     boot_screen::step("Enable interrupts", interrupts::enable);
+    boot_screen::step("Check timer interrupts are arriving", timer::check_ticking);
     boot_screen::step("Wait 1 second using the timer", || timer::sleep_ms(1000));
     println!("       uptime {} ms", timer::ms());
     measure_present();
+    let unknown = interrupts::UNKNOWN_IRQS.load(core::sync::atomic::Ordering::Relaxed);
+    if unknown > 0 {
+        println!("       note: {} unexpected interrupts so far", unknown);
+    }
 
     if option_env!("RSOS_FAULT_TEST").is_some() {
         // 存在しないアドレスを読んで Page Fault を起こす

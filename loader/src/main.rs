@@ -54,7 +54,8 @@ fn main() -> Status {
 
     match fs.write(path.as_ref(), mmap_contents) {
         Ok(_) => info!("Wrote into file"),
-        Err(e) => panic!("{e}"),
+        // (rsos-expo で変更: 書き込めなくても起動を続ける)
+        Err(e) => log::warn!("Failed to write file: {e}"),
     }
 
     // GOP
@@ -102,7 +103,8 @@ stride: {:?}",
 
     match fs.write(path.as_ref(), gop_contents) {
         Ok(_) => info!("Wrote into file"),
-        Err(e) => panic!("{e}"),
+        // (rsos-expo で変更: 書き込めなくても起動を続ける)
+        Err(e) => log::warn!("Failed to write file: {e}"),
     }
 
     info!("framebuffer pointer: {:?}", go.frame_buffer().as_mut_ptr());

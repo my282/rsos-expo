@@ -52,7 +52,13 @@ fn disable_pic() {
 const IA32_APIC_BASE: u32 = 0x1b;
 
 const REG_ID: u32 = 0x20;
+const REG_TPR: u32 = 0x80;
 const REG_EOI: u32 = 0xb0;
+const REG_LVT_THERMAL: u32 = 0x330;
+const REG_LVT_PERF: u32 = 0x340;
+const REG_LVT_LINT0: u32 = 0x350;
+const REG_LVT_ERROR: u32 = 0x370;
+const LVT_MASK: u32 = 1 << 16;
 const REG_SVR: u32 = 0xf0;
 const REG_LVT_TIMER: u32 = 0x320;
 const REG_TIMER_INIT: u32 = 0x380;
@@ -113,6 +119,8 @@ pub struct TimerInfo {
     pub x2apic: bool,
     pub apic_hz: u64,
     pub calibration: Calibration,
+    pub tpr_initial: u32,
+    pub apic_base: u64,
 }
 
 pub fn init() -> TimerInfo {
@@ -128,9 +136,17 @@ pub fn init() -> TimerInfo {
         MODE = if x2apic { ApicMode::X2Apic } else { ApicMode::XApic(base_msr & 0xf_ffff_f000) };
     }
     let _ = apic_read(REG_ID);
+    let tpr_initial = apic_read(REG_TPR);
 
     // スプリアス割り込みベクタを設定し、APIC をソフトウェア的に有効化（bit 8）
     apic_write(REG_SVR, VEC_SPURIOUS as u32 | 0x100);
+    // 優先度しきい値を 0 に（ファームウェアが高い値のまま残すとタイマ割り込みが届かない）
+    apic_write(REG_TPR, 0);
+    // 使わない割り込み源をマスク（LINT0 = 8259 経由の割り込み。LINT1 = NMI はファームウェアの設定のまま）
+    for reg in [REG_LVT_TIMER, REG_LVT_THERMAL, REG_LVT_PERF, REG_LVT_LINT0, REG_LVT_ERROR] {
+        apic_write(reg, apic_read(reg) | LVT_MASK);
+    }
+    mask_ioapic();
     interrupts::set_handler(VEC_APIC_TIMER, on_tick);
 
     // 分周 16
@@ -142,7 +158,52 @@ pub fn init() -> TimerInfo {
     apic_write(REG_LVT_TIMER, VEC_APIC_TIMER as u32 | (1 << 17));
     apic_write(REG_TIMER_INIT, count);
 
-    TimerInfo { x2apic, apic_hz, calibration }
+    TimerInfo { x2apic, apic_hz, calibration, tpr_initial, apic_base: base_msr }
+}
+
+/// I/O APIC（標準のアドレス 0xFEC00000）の全エントリをマスクする。
+/// ファームウェアが有効にしたまま渡した割り込み（HPET など）が、知らないベクタで届かないようにする。
+fn mask_ioapic() {
+    const IOAPIC: u64 = 0xfec0_0000;
+    unsafe {
+        let sel = IOAPIC as *mut u32;
+        let win = (IOAPIC + 0x10) as *mut u32;
+        sel.write_volatile(1); // バージョンレジスタ
+        let ver = win.read_volatile();
+        if ver == 0xffff_ffff {
+            return; // ない
+        }
+        let max = ((ver >> 16) & 0xff).min(239);
+        for i in 0..=max {
+            sel.write_volatile(0x10 + i * 2);
+            let lo = win.read_volatile();
+            sel.write_volatile(0x10 + i * 2);
+            win.write_volatile(lo | LVT_MASK);
+        }
+    }
+}
+
+/// タイマ割り込みが来ているか確かめる（hlt で待つと永久に止まりうるので、pause で回数を区切って待つ）。
+/// 来なければ APIC の状態を panic 画面に出す。
+pub fn check_ticking() {
+    let before = TICKS.load(Ordering::Relaxed);
+    for _ in 0..2_000_000_000u64 {
+        if TICKS.load(Ordering::Relaxed) > before + 10 {
+            return;
+        }
+        core::hint::spin_loop();
+    }
+    crate::panic::fatal(format_args!(
+        "Timer interrupts are not arriving.\nLVT timer {:#x}  initial {:#x}  current {:#x}  divide {:#x}\nTPR {:#x}  SVR {:#x}  IA32_APIC_BASE {:#x}  ticks {}",
+        apic_read(REG_LVT_TIMER),
+        apic_read(REG_TIMER_INIT),
+        apic_read(REG_TIMER_CUR),
+        apic_read(REG_TIMER_DIV),
+        apic_read(REG_TPR),
+        apic_read(REG_SVR),
+        unsafe { rdmsr(IA32_APIC_BASE) },
+        TICKS.load(Ordering::Relaxed),
+    ));
 }
 
 /// APIC タイマ（分周 16 後）の 1 秒あたりのカウント数を求める
@@ -155,9 +216,13 @@ fn calibrate() -> (u64, Calibration) {
     // CPUID 0x15: ECX = コア水晶の周波数 (Hz)。0x16: ECX = バス周波数 (MHz)。APIC タイマはこれで動く。
     let max_leaf = __cpuid(0).eax;
     if max_leaf >= 0x15 {
-        let ecx = __cpuid(0x15).ecx as u64;
-        if ecx != 0 {
-            return (ecx / 16, Calibration::Cpuid);
+        let r = __cpuid(0x15);
+        if r.ecx != 0 {
+            return (r.ecx as u64 / 16, Calibration::Cpuid);
+        }
+        // Skylake〜Comet Lake は水晶の周波数を報告しない（ECX=0）が 24MHz（Linux と同じ扱い）
+        if r.eax != 0 && r.ebx != 0 {
+            return (24_000_000 / 16, Calibration::Cpuid);
         }
     }
     if max_leaf >= 0x16 {
@@ -187,6 +252,10 @@ fn calibrate_with_pit() -> Option<u64> {
         let p61 = inb(0x61);
         outb(0x61, p61 & !0x01);
         outb(0x61, p61 | 0x01);
+        // 開始直後は OUT2 (bit5) が 0 のはず。最初から 1 なら PIT は当てにならない
+        if inb(0x61) & 0x20 != 0 {
+            return None;
+        }
 
         apic_write(REG_TIMER_INIT, u32::MAX);
         let mut done = false;
@@ -203,10 +272,12 @@ fn calibrate_with_pit() -> Option<u64> {
             return None;
         }
         let elapsed = (u32::MAX - cur) as u64;
-        if elapsed == 0 {
+        let hz = elapsed * 1000 / MS;
+        // 分周前で 1MHz〜5GHz の範囲になければおかしい
+        if hz * 16 < 1_000_000 || hz * 16 > 5_000_000_000 {
             return None;
         }
-        Some(elapsed * 1000 / MS)
+        Some(hz)
     }
 }
 
