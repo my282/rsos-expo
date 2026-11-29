@@ -26,3 +26,21 @@
 - `kernel/src/panic.rs`: 割り込み停止 → 二重 panic なら即停止 → シリアルのロックを強制解除してメッセージ → 画面を赤 (176,16,32) → `cli; hlt` で停止。
 - `RSOS_PANIC_TEST=1 ./run.sh test 15` で panic を起こすテストができる（`option_env!` なので通常ビルドには入らない）。QEMU で確認済み。
 - 残した課題: 画面に文字を出すのは 2-02 のあと。
+
+## 段階1のレビュー（2026-11-29）
+サブエージェントで `a71807f..c976648` をレビュー。ABI・メモリマップの読み方・stride に問題なし。指摘への対応:
+1. panic がフレームバッファ登録前だと画面に出ない → 登録を `_start` の最初に移動（2-01 のコミット）
+2. カーネルを LOADER_DATA で確保 → NX を付けるファームウェアで落ちうるので LOADER_CODE に（loader-changes.md #6）
+3. シリアルのループバック試験で受信を待っていない → LSR の DR を待つように
+4. 送信待ちのタイムアウトが1バイトごと → 一度タイムアウトしたら以降は出力を捨てる
+5. カーネルが UEFI のスタック（BOOT_SERVICES_DATA）のまま → ヒープは CONVENTIONAL だけを使うので今は安全。**3-01 で自前スタックに切り替える**
+6. フレームバッファの size と stride×height を照合していない → `init_early` で照合し、超える分の行を描かない
+
+## 2-01 描画の土台（2026-11-29）
+- `kernel/src/memory.rs`: メモリマップの CONVENTIONAL（1MiB 以上）から 32MiB を探してヒープにする（`linked_list_allocator`）。QEMU では 0x1780000。
+- `kernel/src/framebuffer.rs`: `Canvas`（バックバッファ）に描いて `present` / `present_rows` で VRAM へ転送する。
+  ピクセル形式はシフト量で表し、`init_early` で1回だけ決める。panic 用に VRAM 直書きの `direct_fill_*` も残した。
+  描画: 点・矩形・縦グラデーション・1bit 画像・スクロール。
+- カーネルの dev ビルドを opt-level=2 にした（ピクセル単位のループが遅いため）。
+- QEMU の `QEMU_RES=1366x768` は表示幅が 1360 に丸められて斜めにずれる（OVMF は stride 1366 と報告する）。QEMU 側の問題で、
+  1280x800 と 1368x768 では正しく描けることを確認した。**1366 での確認は実機で行う。**

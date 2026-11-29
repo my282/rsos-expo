@@ -22,7 +22,7 @@ fn panic(info: &PanicInfo) -> ! {
     unsafe { crate::serial::SERIAL.force_unlock() };
     serial_println!("\n!!! KERNEL PANIC !!!\n{}", info);
 
-    framebuffer::fill_screen(Color::new(0xb0, 0x10, 0x20));
+    framebuffer::direct_fill_screen(Color::new(0xb0, 0x10, 0x20));
 
     halt_forever();
 }

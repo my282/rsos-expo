@@ -1,7 +1,10 @@
 #![no_std]
 #![no_main]
 
+extern crate alloc;
+
 mod framebuffer;
+mod memory;
 mod panic;
 mod port;
 mod serial;
@@ -16,13 +19,27 @@ extern "sysv64" fn _start(boot_info: &'static BootInfo) -> ! {
     let info = *boot_info;
     let fb = info.framebuffer;
 
+    // panic 時に画面を赤くできるよう、フレームバッファを真っ先に登録する
+    framebuffer::init_early(fb);
+
     serial::init();
     serial_println!("rsos-expo kernel started");
     serial_println!("{:?}", fb);
     print_memory_map(&info);
 
-    framebuffer::init(fb);
-    framebuffer::fill_screen(Color::new(0x1e, 0x2a, 0x4a));
+    let heap = memory::init_heap(&info.memory_map);
+    serial_println!("heap: {:#x} ({} MiB)", heap, memory::HEAP_SIZE / 1024 / 1024);
+
+    framebuffer::init_canvas();
+    {
+        let mut guard = framebuffer::SCREEN.lock();
+        let s = guard.as_mut().unwrap();
+        let (w, h) = (s.width(), s.height());
+        s.fill_gradient_v(0, 0, w, h, Color::new(0x10, 0x18, 0x30), Color::new(0x30, 0x48, 0x80));
+        s.fill_rect(40, 40, 200, 120, Color::new(0xf0, 0xed, 0x59));
+        s.fill_rect(w as isize - 240, h as isize - 160, 300, 300, Color::new(0x59, 0xed, 0xf0));
+        s.present();
+    }
 
     if option_env!("RSOS_PANIC_TEST").is_some() {
         panic!("panic test (RSOS_PANIC_TEST)");
