@@ -30,7 +30,15 @@ impl SerialPort {
             outb(b + 2, 0xc7); // FIFO 有効・クリア, しきい値 14 バイト
             outb(b + 4, 0x1e); // ループバックモードで試験
             outb(b, 0xae);
-            self.present = inb(b) == 0xae;
+            // 実機の UART はループバックでもボーレートで送受信するので、受信 (LSR bit0) を待ってから読む
+            let mut received = false;
+            for _ in 0..100_000 {
+                if inb(b + 5) & 0x01 != 0 {
+                    received = true;
+                    break;
+                }
+            }
+            self.present = received && inb(b) == 0xae;
             outb(b + 4, 0x0f); // 通常モード (DTR, RTS, OUT1, OUT2)
         }
     }
@@ -40,10 +48,17 @@ impl SerialPort {
             return;
         }
         // 送信バッファが空くまで待つ（ポートが壊れていても固まらないよう回数に上限）
+        // 一度でも待ちきれなかったら、以降は出力を諦める（起動が止まったように見えるのを防ぐ）
+        let mut ready = false;
         for _ in 0..100_000 {
             if unsafe { inb(self.base + 5) } & 0x20 != 0 {
+                ready = true;
                 break;
             }
+        }
+        if !ready {
+            self.present = false;
+            return;
         }
         unsafe { outb(self.base, byte) }
     }

@@ -13,6 +13,7 @@
 | 3 | [1-01] | `loader/src/handoff.rs`（新規） | GOP のモード情報から `FrameBufferInfo` を、ExitBootServices が返すメモリマップから `MemoryMapInfo` を作る関数 | 組み立て処理を main から分けて、手書きの main への変更を小さくするため | |
 | 4 | [1-01] | `loader/src/main.rs` | `mod handoff;` を追加。stride をログに出した直後に `handoff::framebuffer_info(&mut go)` を呼ぶ。`exit_boot_services` の直後に `BootInfo` を組み立てる | カーネルにブート情報を渡すため。Bitmask / BltOnly はここで panic（ExitBootServices 前なので画面にエラーが出る） | |
 | 5 | [1-01] | `loader/src/main.rs` | エントリポイントの型を `fn() -> !` から `fn(&BootInfo) -> !` に変え、`entry_point(&boot_info)` で呼ぶ。transmute 元の型も `*const ()` に変更 | ブート情報を第1引数（RDI）で渡すため。詳細は下 | |
+| 6 | [1-review] | `loader/src/main.rs` | カーネルを置くページの確保を `MemoryType::LOADER_DATA` から `MemoryType::LOADER_CODE` に変更 | ステージ1のレビュー指摘。データ型の領域に NX（実行禁止）を付けるファームウェアだと、カーネルへジャンプした瞬間に例外で落ちる。OVMF では起きないが実機ではありうる | |
 
 ### #5 の詳細（元のコード）
 ```rust

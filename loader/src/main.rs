@@ -175,7 +175,8 @@ stride: {:?}",
         ((ending_addr - first_addr.unwrap()) + (PAGE_SIZE - 1) as u64) / PAGE_SIZE as u64;
     boot::allocate_pages(
         boot::AllocateType::Address(first_addr.unwrap()),
-        MemoryType::LOADER_DATA,
+        // (rsos-expo で変更: LOADER_DATA → LOADER_CODE。データ領域に NX を付けるファームウェア対策)
+        MemoryType::LOADER_CODE,
         page_count as usize,
     )
     .expect("Failed to allocate pages");
