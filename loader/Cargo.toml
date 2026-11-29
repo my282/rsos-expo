@@ -8,6 +8,7 @@ license = "MIT OR Apache-2.0"
 log = "0.4.34"
 uefi = { version = "0.41.0", features = ["logger", "panic_handler","alloc"] }
 xmas-elf = "0.10.0"
+boot-info = { path = "../boot-info" }
 
 [profile.dev]
 panic = "abort"

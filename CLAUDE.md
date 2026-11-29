@@ -45,6 +45,7 @@ Rust 製の x86_64 UEFI 向け自作 OS の **学祭展示用リポジトリ**�
 ```
 loader/   UEFI ブートローダ  target: x86_64-unknown-uefi  (uefi 0.41, xmas-elf 0.10, log)  ← ユーザー手書き
 kernel/   カーネル           target: x86_64-unknown-none
+boot-info/ ブート情報の構造体（loader と kernel が path 依存で共有、no_std）
 run.sh    ビルド → FAT32 イメージ作成 → QEMU 起動 / USB 書き込み / USB からログ回収
 docs/     README.md(ロードマップ), decisions.md(設計判断), uefi-reference.md(UEFI 仕様 2.11 要点)
 ```

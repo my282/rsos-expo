@@ -9,5 +9,16 @@
 | # | コミット | ファイル | 変更内容 | 理由 | 確認 |
 |---|---|---|---|---|---|
 | 1 | `a80fca7` | `loader/Cargo.toml` | `license = "MIT OR Apache-2.0"` を追加 | リポジトリのライセンスに合わせたメタデータ。動作には影響しない | ✅ |
+| 2 | [1-01] | `loader/Cargo.toml` | 依存に `boot-info = { path = "../boot-info" }` を追加 | ブート情報構造体を kernel と共有するため | |
+| 3 | [1-01] | `loader/src/handoff.rs`（新規） | GOP のモード情報から `FrameBufferInfo` を、ExitBootServices が返すメモリマップから `MemoryMapInfo` を作る関数 | 組み立て処理を main から分けて、手書きの main への変更を小さくするため | |
+| 4 | [1-01] | `loader/src/main.rs` | `mod handoff;` を追加。stride をログに出した直後に `handoff::framebuffer_info(&mut go)` を呼ぶ。`exit_boot_services` の直後に `BootInfo` を組み立てる | カーネルにブート情報を渡すため。Bitmask / BltOnly はここで panic（ExitBootServices 前なので画面にエラーが出る） | |
+| 5 | [1-01] | `loader/src/main.rs` | エントリポイントの型を `fn() -> !` から `fn(&BootInfo) -> !` に変え、`entry_point(&boot_info)` で呼ぶ。transmute 元の型も `*const ()` に変更 | ブート情報を第1引数（RDI）で渡すため。詳細は下 | |
+
+### #5 の詳細（元のコード）
+```rust
+let entry_point: extern "sysv64" fn() -> ! =
+    core::mem::transmute(entry_addr as *const extern "sysv64" fn());
+entry_point();
+```
 
 <!-- 手書きコードを消した・書き換えた変更は、表の下に「#N の詳細」として元のコードを残す -->

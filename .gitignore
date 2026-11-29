@@ -3,6 +3,7 @@ target/
 # QEMU/OVMF が実行時に生成するもの
 /esp/
 /disk.img
+/out/
 NvVars
 *.fd
 *.pdf

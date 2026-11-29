@@ -4,6 +4,8 @@
 // When using 'no_std', 'alloc' won't be linked by cargo.
 extern crate alloc;
 
+mod handoff;
+
 use alloc::string::String;
 use alloc::string::ToString;
 use core::fmt::Write;
@@ -115,6 +117,9 @@ stride: {:?}",
     let stride = go.current_mode_info().stride();
     info!("stride: {:?}", stride);
 
+    // カーネルに渡すフレームバッファ情報 (rsos-expo で追加)
+    let fb_info = handoff::framebuffer_info(&mut go);
+
     let fb_size = go.frame_buffer().size();
 
     let mut fb = go.frame_buffer();
@@ -202,10 +207,18 @@ stride: {:?}",
         let fb_addr = fb.as_mut_ptr();
         let mmap = exit_boot_services(None);
 
+        // カーネルに渡すブート情報 (rsos-expo で追加)
+        // main は戻らないので、boot_info と mmap はカーネル実行中も生きている
+        let boot_info = boot_info::BootInfo {
+            framebuffer: fb_info,
+            memory_map: handoff::memory_map_info(&mmap),
+        };
+
         // TODO: 5. call (jump to) entrypoint
-        let entry_point: extern "sysv64" fn() -> ! =
-            core::mem::transmute(entry_addr as *const extern "sysv64" fn());
-        entry_point();
+        // (rsos-expo で変更: 引数にブート情報を渡す)
+        let entry_point: extern "sysv64" fn(&boot_info::BootInfo) -> ! =
+            core::mem::transmute(entry_addr as *const ());
+        entry_point(&boot_info);
     }
 
     // info!("Get into loop...");

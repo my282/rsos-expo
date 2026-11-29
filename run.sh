@@ -3,6 +3,8 @@
 #   ./run.sh                   ビルドして QEMU で起動
 #   ./run.sh usb   /dev/sdX1   ビルドして USB の ESP に書き込む（実機テスト用）
 #   ./run.sh fetch /dev/sdX1   実機で生成したログを USB から hw-logs/<日時>/ に取り出す
+#   ./run.sh test  [秒]        画面なしで QEMU を数秒動かし、out/screen.png と out/serial.log を保存して終了
+#   QEMU_RES=1366x768 ./run.sh ...   QEMU の画面解像度を指定（展示機と同じ解像度で試す）
 set -e
 
 IMG=disk.img
@@ -89,11 +91,24 @@ mcopy -i "$IMG" "$LOADER" ::/EFI/BOOT/BOOTX64.EFI
 mcopy -i "$IMG" "$KERNEL" ::/kernel.elf
 
 cp /usr/share/edk2/x64/OVMF_VARS.4m.fd OVMF_VARS_4M.fd
-qemu-system-x86_64 -enable-kvm \
-  -serial stdio \
-  -drive if=pflash,format=raw,readonly=on,file=OVMF_CODE_4M.fd \
-  -drive if=pflash,format=raw,file=OVMF_VARS_4M.fd \
-  -drive format=raw,file="$IMG"
+QEMU_ARGS="-enable-kvm
+  -drive if=pflash,format=raw,readonly=on,file=OVMF_CODE_4M.fd
+  -drive if=pflash,format=raw,file=OVMF_VARS_4M.fd
+  -drive format=raw,file=$IMG
+  ${QEMU_RES:+-vga none -device VGA,xres=${QEMU_RES%x*},yres=${QEMU_RES#*x}}"
+
+if [ "$MODE" = "test" ]; then
+  # 画面なしで起動し、指定秒数後にスクリーンショットを撮って終了する（自動確認用）
+  SECS="${2:-5}"
+  mkdir -p out
+  rm -f out/screen.png out/serial.log
+  (sleep "$SECS"; echo "screendump out/screen.png -f png"; sleep 1; echo quit) |
+    qemu-system-x86_64 $QEMU_ARGS -display none -serial file:out/serial.log -monitor stdio > /dev/null
+  echo "保存: out/screen.png, out/serial.log"
+  exit 0
+fi
+
+qemu-system-x86_64 $QEMU_ARGS -serial stdio
 
 # 終了後に中身を見る例:
 #   mdir -i disk.img ::/
