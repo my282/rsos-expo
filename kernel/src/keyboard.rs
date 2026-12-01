@@ -4,7 +4,7 @@
 //! スキャンコードはセット1（コントローラの変換が有効な既定の状態）を前提にする。
 //! 実機の USB キーボードは、ファームウェアの「レガシー USB サポート」が PS/2 として見せてくれる場合だけ使える。
 
-use crate::port::inb;
+use crate::port::{inb, outb};
 
 const DATA: u16 = 0x60;
 const STATUS: u16 = 0x64;
@@ -24,24 +24,89 @@ pub enum Key {
 pub struct Keyboard {
     extended: bool,
     present: bool,
+    /// 診断用: 初期化前後のコントローラ設定バイト、受け取ったバイト数、最後に受け取ったバイト
+    pub config_before: Option<u8>,
+    pub config_after: Option<u8>,
+    pub bytes: u64,
+    pub last: [u8; 4],
+}
+
+/// コントローラの入力バッファが空くのを待つ（回数に上限）
+fn wait_write() -> bool {
+    for _ in 0..100_000 {
+        if unsafe { inb(STATUS) } & 0x02 == 0 {
+            return true;
+        }
+    }
+    false
+}
+
+/// 出力バッファにデータが来るのを待って読む（回数に上限）
+fn read_wait() -> Option<u8> {
+    for _ in 0..100_000 {
+        if unsafe { inb(STATUS) } & 0x01 != 0 {
+            return Some(unsafe { inb(DATA) });
+        }
+    }
+    None
+}
+
+fn command(cmd: u8) -> bool {
+    wait_write() && {
+        unsafe { outb(STATUS, cmd) };
+        true
+    }
+}
+
+fn write_data(v: u8) -> bool {
+    wait_write() && {
+        unsafe { outb(DATA, v) };
+        true
+    }
+}
+
+fn flush() {
+    for _ in 0..64 {
+        if unsafe { inb(STATUS) } & 1 == 0 {
+            break;
+        }
+        let _ = unsafe { inb(DATA) };
+    }
 }
 
 impl Keyboard {
     pub fn new() -> Self {
         // コントローラがない機械では 0xff が返る
         let present = unsafe { inb(STATUS) } != 0xff;
-        let mut kb = Self { extended: false, present };
-        // 起動中に溜まったデータを捨てる
+        let mut kb = Self { extended: false, present, config_before: None, config_after: None, bytes: 0, last: [0; 4] };
         if present {
-            for _ in 0..32 {
-                if unsafe { inb(STATUS) } & 1 == 0 {
-                    break;
-                }
-                let _ = unsafe { inb(DATA) };
+            kb.init_controller();
+        }
+        kb
+    }
+
+    /// PS/2 コントローラを初期化し直す。ファームウェアがキーボードを止めたまま・変換なしのまま渡すことがあるため。
+    /// - 両ポートを止めて溜まったデータを捨てる
+    /// - 設定バイト: 割り込みなし（ポーリングで読む）、キーボードのクロック有効、スキャンコード変換（セット1）有効
+    /// - キーボードのポートを有効にして、キーボードに「送信開始 (0xF4)」を送る
+    fn init_controller(&mut self) {
+        command(0xad); // キーボードのポートを止める
+        command(0xa7); // マウスのポートを止める
+        flush();
+        if command(0x20) {
+            self.config_before = read_wait();
+        }
+        if let Some(cfg) = self.config_before {
+            let new = (cfg & !0x03 & !0x10) | 0x40;
+            if command(0x60) && write_data(new) {
+                self.config_after = Some(new);
             }
         }
-        kb.extended = false;
-        kb
+        command(0xae); // キーボードのポートを有効に
+        flush();
+        write_data(0xf4); // キーボードに送信開始を指示（応答 0xFA は読み捨てる）
+        let _ = read_wait();
+        flush();
     }
 
     pub fn present(&self) -> bool {
@@ -59,6 +124,9 @@ impl Keyboard {
                 return None;
             }
             let code = unsafe { inb(DATA) };
+            self.bytes += 1;
+            self.last.rotate_left(1);
+            self.last[3] = code;
             if status & 0x20 != 0 {
                 continue; // マウス（AUX）のデータ
             }

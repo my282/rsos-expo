@@ -379,7 +379,7 @@ fn draw_help(s: &mut Canvas, w: usize) {
     }
 }
 
-fn draw_bar(s: &mut Canvas, w: usize, h: usize, scene: &str, fps: u64, cpu: &str, paused: bool, kb: bool, reboot_in: Option<u64>) {
+fn draw_bar(s: &mut Canvas, w: usize, h: usize, scene: &str, fps: u64, cpu: &str, paused: bool, kb: &Keyboard, reboot_in: Option<u64>) {
     let y = (h - BAR_H) as isize;
     s.fill_rect(0, y, w, BAR_H, Color::new(0x0c, 0x10, 0x22));
     s.fill_rect(0, y, w, 2, boot_screen::ACCENT);
@@ -397,8 +397,22 @@ fn draw_bar(s: &mut Canvas, w: usize, h: usize, scene: &str, fps: u64, cpu: &str
     if paused {
         x = Font::NORMAL.draw_str(s, x + 12, ty, "(paused)", boot_screen::DIM);
     }
-    if kb {
+    if kb.present() {
         x = Font::NORMAL.draw_str(s, x + 24, ty, "press H for help", boot_screen::DIM);
+    }
+    // キーボードの診断（実機確認用）: 受け取ったバイト数と最後のバイト
+    if option_env!("RSOS_KBD_DEBUG").is_some() {
+        let mut d = String::new();
+        let _ = write!(
+            d,
+            "kbd {} cfg {:02x?}->{:02x?} n={} last {:02x?}",
+            if kb.present() { "ok" } else { "none" },
+            kb.config_before,
+            kb.config_after,
+            kb.bytes,
+            kb.last
+        );
+        x = Font::NORMAL.draw_str(s, x + 24, ty, &d, boot_screen::OK);
     }
 
     let up = timer::ms() / 1000;
@@ -481,7 +495,7 @@ pub fn run() -> ! {
                 draw_help(s, w);
             }
             let reboot_in = reboot_at.map(|at| at.saturating_sub(now).div_ceil(1000));
-            draw_bar(s, w, h, name, fps, &cpu, paused, kb.present(), reboot_in);
+            draw_bar(s, w, h, name, fps, &cpu, paused, &kb, reboot_in);
             s.present();
         }
         frames += 1;
