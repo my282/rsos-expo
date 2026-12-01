@@ -397,7 +397,8 @@ fn draw_bar(s: &mut Canvas, w: usize, h: usize, scene: &str, fps: u64, cpu: &str
     if paused {
         x = Font::NORMAL.draw_str(s, x + 12, ty, "(paused)", boot_screen::DIM);
     }
-    if kb.present() {
+    // キーを一度でも受け取ったときだけ操作のヒントを出す（展示機ではキーボードが効かないので、押しても反応しない案内を出さない）
+    if kb.bytes > 0 {
         x = Font::NORMAL.draw_str(s, x + 24, ty, "press H for help", boot_screen::DIM);
     }
     // キーボードの診断（実機確認用）: 受け取ったバイト数と最後のバイト
