@@ -28,6 +28,11 @@ pub fn init() {
         s.clear(BG);
         s.fill_gradient_v(0, 0, w, LOGO_H, BG_TOP, BG);
         draw_logo(s, 60, 40);
+        // 団体ロゴ（あれば）を右上に
+        if let Some(l) = crate::logo::LOGO_LARGE {
+            let x = w as isize - 60 - l.width as isize;
+            l.draw(s, x, 52, Color::new(0xe8, 0xec, 0xf4));
+        }
         // 区切り線
         s.fill_rect(60, LOGO_H as isize - 12, w.saturating_sub(120), 2, Color::new(0x30, 0x3c, 0x60));
         s.present();

@@ -11,6 +11,7 @@ mod font;
 mod framebuffer;
 mod interrupts;
 mod keyboard;
+mod logo;
 mod memory;
 mod panic;
 mod port;

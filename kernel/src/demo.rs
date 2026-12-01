@@ -383,7 +383,15 @@ fn draw_bar(s: &mut Canvas, w: usize, h: usize, scene: &str, fps: u64, cpu: &str
     s.fill_rect(0, y, w, BAR_H, Color::new(0x0c, 0x10, 0x22));
     s.fill_rect(0, y, w, 2, boot_screen::ACCENT);
     let ty = y + 12;
-    let mut x = Font::NORMAL.draw_str(s, 16, ty, "rsos", boot_screen::ACCENT) + 12;
+    let mut x = 16;
+    // 団体ロゴ（あれば）を左端に
+    if let Some(l) = crate::logo::LOGO_SMALL {
+        l.draw(s, x, y + 2 + (BAR_H as isize - 2 - l.height as isize) / 2, Color::new(0xe8, 0xec, 0xf4));
+        x += l.width as isize + 16;
+        s.fill_rect(x, y + 10, 1, BAR_H - 18, Color::new(0x30, 0x3c, 0x60));
+        x += 16;
+    }
+    x = Font::NORMAL.draw_str(s, x, ty, "rsos", boot_screen::ACCENT) + 12;
     x = Font::NORMAL.draw_str(s, x, ty, scene, Color::WHITE);
     if paused {
         x = Font::NORMAL.draw_str(s, x + 12, ty, "(paused)", boot_screen::DIM);
