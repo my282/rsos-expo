@@ -136,3 +136,12 @@
   なければ `None`。`images/` ディレクトリも監視する（置き直したファイルの更新日時が古いと検知されないため）。
 - `kernel/src/logo.rs`: `LOGO_LARGE` / `LOGO_SMALL`。起動画面の右上（大）と、デモの情報バーの左端（小、区切り線つき）に明るい色で描く。
 - 表示場所はユーザー未回答のため仮決め。変更可。
+
+## 自動再起動（2026-12-01）
+- ユーザーの要望: 数分おきに再起動したい（起動の様子を何度も見せるため）。
+- `kernel/src/reboot.rs`: 空の IDT を読み込んでから キーボードコントローラ → 0xCF9 → UEFI ResetSystem → トリプルフォルト の順に試す。
+  `RSOS_REBOOT_ONLY=kbd|cf9|efi|triple` でその方法だけにできる。QEMU で4つとも再起動を確認。
+- ローダから ResetSystem のアドレスを渡す（loader-changes.md #8、`BootInfo.uefi_reset_system` を追加）。
+- デモ: 既定 180 秒で「Restarting...」を 1.5 秒出して再起動。情報バーに「reboot in m:ss」。`R` キーで即再起動。
+  間隔はビルド時の `RSOS_REBOOT_SECONDS`（0 で無効）。
+- **実機の注意:** 再起動後はファームウェアの起動順で起動するので、USB を最優先にしておかないと内蔵ディスクの OS が起動する。

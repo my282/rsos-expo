@@ -11,6 +11,9 @@
 pub struct BootInfo {
     pub framebuffer: FrameBufferInfo,
     pub memory_map: MemoryMapInfo,
+    /// UEFI ランタイムサービスの ResetSystem 関数のアドレス（取れなければ 0）。
+    /// 型は `extern "efiapi" fn(reset_type: u32, status: usize, data_size: usize, data: *const u8) -> !`
+    pub uefi_reset_system: u64,
 }
 
 /// GOP のフレームバッファ情報。

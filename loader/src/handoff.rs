@@ -27,6 +27,18 @@ pub fn framebuffer_info(go: &mut GraphicsOutput) -> FrameBufferInfo {
     }
 }
 
+/// UEFI ランタイムサービスの ResetSystem のアドレス（カーネルからの再起動用）。
+/// ランタイムサービスは ExitBootServices 後も使える（仮想アドレスへの切り替えはしないので物理アドレスのまま）。
+pub fn reset_system_addr() -> u64 {
+    match uefi::table::system_table_raw() {
+        Some(st) => unsafe {
+            let rt = (*st.as_ptr()).runtime_services;
+            if rt.is_null() { 0 } else { (*rt).reset_system as u64 }
+        },
+        None => 0,
+    }
+}
+
 /// exit_boot_services が返したメモリマップをカーネル向けに変換する。
 /// `mmap` のバッファはカーネルから参照されるので、呼び出し側で解放（drop）しないこと。
 pub fn memory_map_info(mmap: &MemoryMapOwned) -> MemoryMapInfo {

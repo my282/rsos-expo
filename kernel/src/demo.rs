@@ -356,11 +356,12 @@ fn cpu_brand() -> String {
     if t.is_empty() { String::from("unknown CPU") } else { String::from(t) }
 }
 
-const HELP: [&str; 5] = [
+const HELP: [&str; 6] = [
     "Keyboard",
     "Left / Right   previous / next scene",
     "1 - 3          select scene",
     "Space          pause / resume auto switching",
+    "R              reboot now",
     "H              show / hide this help",
 ];
 
@@ -378,7 +379,7 @@ fn draw_help(s: &mut Canvas, w: usize) {
     }
 }
 
-fn draw_bar(s: &mut Canvas, w: usize, h: usize, scene: &str, fps: u64, cpu: &str, paused: bool, kb: bool) {
+fn draw_bar(s: &mut Canvas, w: usize, h: usize, scene: &str, fps: u64, cpu: &str, paused: bool, kb: bool, reboot_in: Option<u64>) {
     let y = (h - BAR_H) as isize;
     s.fill_rect(0, y, w, BAR_H, Color::new(0x0c, 0x10, 0x22));
     s.fill_rect(0, y, w, 2, boot_screen::ACCENT);
@@ -413,9 +414,27 @@ fn draw_bar(s: &mut Canvas, w: usize, h: usize, scene: &str, fps: u64, cpu: &str
         up / 60 % 60,
         up % 60
     );
+    if let Some(r) = reboot_in {
+        let _ = write!(right, "  |  reboot in {}:{:02}", r / 60, r % 60);
+    }
     let rw = Font::NORMAL.text_width(&right) as isize;
     let rx = (w as isize - rw - 16).max(x + 24);
     Font::NORMAL.draw_str(s, rx, ty, &right, boot_screen::DIM);
+}
+
+/// 「Restarting...」と出してから再起動する
+fn restart_screen(w: usize, h: usize) -> ! {
+    {
+        let mut guard = framebuffer::SCREEN.lock();
+        let s = guard.as_mut().unwrap();
+        s.fill_rect(0, 0, w, h, Color::new(0x04, 0x06, 0x10));
+        let f = Font::LARGE;
+        let msg = "Restarting...";
+        f.draw_str(s, (w - f.text_width(msg)) as isize / 2, (h / 2) as isize - 12, msg, Color::WHITE);
+        s.present();
+    }
+    timer::sleep_ms(1500);
+    crate::reboot::reboot();
 }
 
 pub fn run() -> ! {
@@ -432,11 +451,20 @@ pub fn run() -> ! {
     let mut paused = false;
     let mut help = false;
 
+    // 自動再起動の時刻（起動からのミリ秒）
+    let reboot_at = match crate::reboot::interval_secs() {
+        0 => None,
+        s => Some(s * 1000),
+    };
+
     let mut frames = 0u64;
     let mut fps = 0u64;
     let mut fps_start = timer::ms();
     loop {
         let now = timer::ms();
+        if reboot_at.is_some_and(|at| now >= at) {
+            restart_screen(w, h);
+        }
         if !paused && now - scene_start >= SCENE_MS {
             cur = (cur + 1) % n;
             scene_start = now;
@@ -452,7 +480,8 @@ pub fn run() -> ! {
             if help {
                 draw_help(s, w);
             }
-            draw_bar(s, w, h, name, fps, &cpu, paused, kb.present());
+            let reboot_in = reboot_at.map(|at| at.saturating_sub(now).div_ceil(1000));
+            draw_bar(s, w, h, name, fps, &cpu, paused, kb.present(), reboot_in);
             s.present();
         }
         frames += 1;
@@ -485,6 +514,7 @@ pub fn run() -> ! {
                         scene_start = timer::ms();
                     }
                     Key::Char('h') => help = !help,
+                    Key::Char('r') => restart_screen(w, h),
                     Key::Esc => help = false,
                     _ => {}
                 }

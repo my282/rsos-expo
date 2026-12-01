@@ -15,6 +15,7 @@ mod logo;
 mod memory;
 mod panic;
 mod port;
+mod reboot;
 mod serial;
 mod timer;
 
@@ -52,6 +53,7 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
 
     // panic 時に画面を赤くできるよう、フレームバッファを真っ先に登録する
     framebuffer::init_early(fb);
+    reboot::init(info.uefi_reset_system);
 
     serial::init();
     serial_println!("rsos-expo kernel started");
@@ -108,6 +110,9 @@ extern "sysv64" fn kernel_main(boot_info: &'static BootInfo) -> ! {
     }
 
     println!();
+    if reboot::interval_secs() > 0 {
+        println!("Auto reboot: every {} seconds (press R to reboot now)", reboot::interval_secs());
+    }
     println!("Boot complete. Starting demo in 3 seconds...");
     timer::sleep_ms(3000);
     demo::run();

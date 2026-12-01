@@ -119,8 +119,9 @@ stride: {:?}",
     let stride = go.current_mode_info().stride();
     info!("stride: {:?}", stride);
 
-    // カーネルに渡すフレームバッファ情報 (rsos-expo で追加)
+    // カーネルに渡すフレームバッファ情報と再起動用の関数 (rsos-expo で追加)
     let fb_info = handoff::framebuffer_info(&mut go);
+    let reset_system = handoff::reset_system_addr();
 
     let fb_size = go.frame_buffer().size();
 
@@ -215,6 +216,7 @@ stride: {:?}",
         let boot_info = boot_info::BootInfo {
             framebuffer: fb_info,
             memory_map: handoff::memory_map_info(&mmap),
+            uefi_reset_system: reset_system,
         };
 
         // TODO: 5. call (jump to) entrypoint

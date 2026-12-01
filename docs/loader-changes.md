@@ -15,6 +15,7 @@
 | 5 | [1-01] | `loader/src/main.rs` | エントリポイントの型を `fn() -> !` から `fn(&BootInfo) -> !` に変え、`entry_point(&boot_info)` で呼ぶ。transmute 元の型も `*const ()` に変更 | ブート情報を第1引数（RDI）で渡すため。詳細は下 | |
 | 6 | [1-review] | `loader/src/main.rs` | カーネルを置くページの確保を `MemoryType::LOADER_DATA` から `MemoryType::LOADER_CODE` に変更 | ステージ1のレビュー指摘。データ型の領域に NX（実行禁止）を付けるファームウェアだと、カーネルへジャンプした瞬間に例外で落ちる。OVMF では起きないが実機ではありうる | |
 | 7 | [5-prep] | `loader/src/main.rs` | `\mmap.txt` と `\gop_info.txt` の書き込みに失敗したとき、`panic!` せずに警告ログを出して続行するように（2か所） | 実機目線のレビュー指摘。展示当日に USB が書き込み禁止だったり FAT が壊れていたりするとカーネルまで行けなくなるため | |
+| 8 | [reboot] | `loader/src/handoff.rs`, `loader/src/main.rs`, `boot-info` | `handoff::reset_system_addr()` を追加し、ExitBootServices 前に UEFI ランタイムサービスの ResetSystem のアドレスを取って `BootInfo.uefi_reset_system` で渡す | カーネルから再起動するため（数分おきの自動再起動）。手書きのコードは消していない | |
 
 ### #5 の詳細（元のコード）
 ```rust
