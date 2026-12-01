@@ -413,6 +413,16 @@ fn draw_bar(s: &mut Canvas, w: usize, h: usize, scene: &str, fps: u64, cpu: &str
             kb.last
         );
         x = Font::NORMAL.draw_str(s, x + 24, ty, &d, boot_screen::OK);
+        // 2行目（バーの上）: コントローラ・ポートのテスト結果とキーボードの応答
+        let mut d2 = String::new();
+        let _ = write!(
+            d2,
+            "ctrl test {:02x?} (55=ok)  port test {:02x?} (00=ok)  kbd reset {:02x?} (fa,aa=ok)  enable ack {:02x?} (fa=ok)",
+            kb.self_test, kb.port_test, kb.reset_resp, kb.enable_ack
+        );
+        let fh = Font::NORMAL.height() as isize;
+        s.fill_rect(0, y - fh - 8, w, fh as usize + 8, Color::new(0x0c, 0x10, 0x22));
+        Font::NORMAL.draw_str(s, 16, y - fh - 4, &d2, boot_screen::OK);
     }
 
     let up = timer::ms() / 1000;

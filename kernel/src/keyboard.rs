@@ -29,6 +29,21 @@ pub struct Keyboard {
     pub config_after: Option<u8>,
     pub bytes: u64,
     pub last: [u8; 4],
+    /// 診断用（RSOS_KBD_DEBUG のときだけ試す）: コントローラのテスト、ポートのテスト、リセットの応答、送信開始の応答
+    pub self_test: Option<u8>,
+    pub port_test: Option<u8>,
+    pub reset_resp: [Option<u8>; 2],
+    pub enable_ack: Option<u8>,
+}
+
+/// read_wait より長く待つ版（キーボードのリセットは最大 0.5 秒ほどかかる）
+fn read_wait_long() -> Option<u8> {
+    for _ in 0..5_000_000 {
+        if unsafe { inb(STATUS) } & 0x01 != 0 {
+            return Some(unsafe { inb(DATA) });
+        }
+    }
+    None
 }
 
 /// コントローラの入力バッファが空くのを待つ（回数に上限）
@@ -78,7 +93,18 @@ impl Keyboard {
     pub fn new() -> Self {
         // コントローラがない機械では 0xff が返る
         let present = unsafe { inb(STATUS) } != 0xff;
-        let mut kb = Self { extended: false, present, config_before: None, config_after: None, bytes: 0, last: [0; 4] };
+        let mut kb = Self {
+            extended: false,
+            present,
+            config_before: None,
+            config_after: None,
+            bytes: 0,
+            last: [0; 4],
+            self_test: None,
+            port_test: None,
+            reset_resp: [None; 2],
+            enable_ack: None,
+        };
         if present {
             kb.init_controller();
         }
@@ -96,6 +122,17 @@ impl Keyboard {
         if command(0x20) {
             self.config_before = read_wait();
         }
+        let debug = option_env!("RSOS_KBD_DEBUG").is_some();
+        if debug {
+            // コントローラのテスト（0x55 なら正常）。設定バイトが初期化される機種があるので、この後で書き直す
+            if command(0xaa) {
+                self.self_test = read_wait_long();
+            }
+            // キーボード側ポートのテスト（0x00 なら正常）
+            if command(0xab) {
+                self.port_test = read_wait_long();
+            }
+        }
         if let Some(cfg) = self.config_before {
             let new = (cfg & !0x03 & !0x10) | 0x40;
             if command(0x60) && write_data(new) {
@@ -104,8 +141,16 @@ impl Keyboard {
         }
         command(0xae); // キーボードのポートを有効に
         flush();
-        write_data(0xf4); // キーボードに送信開始を指示（応答 0xFA は読み捨てる）
-        let _ = read_wait();
+        if debug {
+            // キーボードのリセット（0xFA の後に自己診断の結果 0xAA が返れば、キーボードがつながっている）
+            if write_data(0xff) {
+                self.reset_resp[0] = read_wait_long();
+                self.reset_resp[1] = read_wait_long();
+            }
+            flush();
+        }
+        write_data(0xf4); // キーボードに送信開始を指示（応答 0xFA）
+        self.enable_ack = if debug { read_wait_long() } else { read_wait() };
         flush();
     }
 
